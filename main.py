@@ -177,8 +177,17 @@ Return ONLY valid JSON with these exact keys:
 
 # ---------------- TTS AUDIO ----------------
 async def make_tts(text: str, out_path: Path):
-    communicate = edge_tts.Communicate(text, voice="hi-IN-MadhurNeural", rate="+12%")
-    await communicate.save(str(out_path))
+    import asyncio
+    for _v in ("hi-IN-MadhurNeural", "hi-IN-SwaraNeural", "hi-IN-MadhurNeural"):
+        try:
+            communicate = edge_tts.Communicate(text, voice=_v, rate="+12%")
+            await communicate.save(str(out_path))
+            break
+        except Exception:
+            await asyncio.sleep(3)
+    else:
+        communicate = edge_tts.Communicate(text, voice="hi-IN-MadhurNeural", rate="+12%")
+        await communicate.save(str(out_path))
 
 
 def get_duration(file_path: Path) -> float:
