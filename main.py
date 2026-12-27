@@ -418,7 +418,7 @@ def render_remotion_clip(badge, title, subtitle, img_path, audio_path, duration,
     props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
     silent_mp4 = Path(str(out_clip) + ".silent.mp4")
     subprocess.run(["npx", "remotion", "render", "src/index.js", "Gk3DReel", str(silent_mp4.resolve()), "--props", str(props_file.resolve()), "--frames", f"0-{frames-1}", "--concurrency=2"], cwd="remotion_app", check=True)
-    subprocess.run(["ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(audio_path), "-c:v", "copy", "-c:a", "aac", "-shortest", str(out_clip)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(audio_path), "-af", "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:stop_periods=-1:stop_duration=0.12:stop_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=11", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(out_clip)], check=True)
 
 def render_video(data: dict, slot: str) -> Path:
     theme_name = random.choice(list(THEMES.keys()))
