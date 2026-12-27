@@ -263,14 +263,17 @@ def render_video(data: dict, slot: str) -> Path:
     t_question_total = t_intro + t_wait
     t_total = t_question_total + t_outro
 
-    # Merge audio with 3s silence in between
+    # Merge audio with tick-tick timer + reveal ding + suspense BGM
+    tick_expr = "0.35*sin(2*PI*1000*t)*lt(mod(t,0.5),0.04)+0.15*sin(2*PI*220*t)*lt(mod(t,1.0),0.12)"
+    ding_expr = "0.45*(sin(2*PI*880*t)+0.5*sin(2*PI*1320*t))*exp(-5*t)"
     subprocess.run(
         [
             "ffmpeg", "-y",
             "-i", str(intro_mp3),
-            "-f", "lavfi", "-t", str(t_wait), "-i", "anullsrc=r=24000:cl=mono",
+            "-f", "lavfi", "-t", f"{t_wait:.2f}", "-i", f"aevalsrc='{tick_expr}':s=24000",
             "-i", str(outro_mp3),
-            "-filter_complex", "[0:a][1:a][2:a]concat=n=3:v=0:a=1[a]",
+            "-f", "lavfi", "-t", "0.6", "-i", f"aevalsrc='{ding_expr}':s=24000",
+            "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1[pre];[2:a][3:a]amix=inputs=2:duration=first:dropout_transition=0[post];[pre][post]concat=n=2:v=0:a=1[a]",
             "-map", "[a]", str(full_mp3),
         ],
         check=True,
