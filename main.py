@@ -450,6 +450,11 @@ def render_video(data: dict, slot: str) -> Path:
         asyncio.run(make_tts(narration, voice, rate, mp3_p))
         fetch_wikimedia_image(item["image_query"], photo_p)
         render_remotion_clip(f"#{item['rank']}", item["name_hi"], item["fact_hi"], photo_p, mp3_p, get_duration(mp3_p), clip_p, idx, idx)
+        segments.append(clip_p)
+
+    outro_mp3 = TEMP_DIR / "seg_outro.mp3"
+    outro_clip = TEMP_DIR / "seg_outro.mp4"
+    asyncio.run(make_tts(data["outro_line"], voice, rate, outro_mp3))
     render_remotion_clip("FOLLOW", data["topic"], data["outro_line"], first_img, outro_mp3, get_duration(outro_mp3), outro_clip, 3, 3)
     segments.append(outro_clip)
 
