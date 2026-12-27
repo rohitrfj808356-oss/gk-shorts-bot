@@ -449,15 +449,7 @@ def render_video(data: dict, slot: str) -> Path:
         narration = f"नंबर {item['rank']}, {item['name_hi']}। {item['fact_hi']}।"
         asyncio.run(make_tts(narration, voice, rate, mp3_p))
         fetch_wikimedia_image(item["image_query"], photo_p)
-        create_card_frame(
-            f"नंबर {item['rank']}",
-            item["name_hi"],
-            item["fact_hi"],
-            photo_p,
-            theme,
-            card_p,
-        )
-        render_clip_with_zoompan(card_p, mp3_p, get_duration(mp3_p), clip_p, idx)
+        render_remotion_clip(f"#{item['rank']}", item["name_hi"], item["fact_hi"], photo_p, mp3_p, get_duration(mp3_p), clip_p, idx, idx)
         segments.append(clip_p)
 
     # Outro segment (comment bait)
