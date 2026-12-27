@@ -1,4 +1,4 @@
 import React from 'react';
 import { Composition } from 'remotion';
-import { Gk3DReel } from './Gk3DReel.jsx';
-export function RemotionRoot() { return React.createElement(Composition, { id: 'Gk3DReel', component: Gk3DReel, durationInFrames: 900, fps: 30, width: 1080, height: 1920, defaultProps: { badge: 'GK EXPRESS', title: 'Bharat GK', subtitle: '3D Animated Reel', imageUrl: '', themeIndex: 0, template: 'card3d' } }); }
+import { ExplainerReel } from './ExplainerReel.jsx';
+export function RemotionRoot() { return React.createElement(Composition, { id: 'ExplainerReel', component: ExplainerReel, durationInFrames: 1200, fps: 30, width: 1080, height: 1920, defaultProps: { badge: 'GK EXPRESS', category: 'GK', title: 'Bharat GK', subtitle: 'Animated Reel', caption: '', template: 'hook_cards', bigStat: '7', statLabel: 'Facts', chartItems: [], themeIndex: 0 } }); }
