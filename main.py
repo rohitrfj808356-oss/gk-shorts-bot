@@ -215,7 +215,7 @@ def draw_quiz_frame(data: dict, slot: str, show_answer: bool, out_path: Path):
     # Top Badge
     badge_font = get_font(42)
     draw.rounded_rectangle([240, 140, 840, 230], radius=30, fill=cfg["accent"])
-    draw.text((540, 185), "DAILY GK CHALLENGE", font=badge_font, fill=(15, 15, 15), anchor="mm")
+    draw.text((540, 185), "आज का महत्वपूर्ण सवाल", font=badge_font, fill=(15, 15, 15), anchor="mm")
 
     # Question Box
     q_font = get_font(62)
@@ -228,7 +228,7 @@ def draw_quiz_frame(data: dict, slot: str, show_answer: bool, out_path: Path):
 
     # Options
     opt_font = get_font(48)
-    labels = ["A", "B", "C", "D"]
+    labels = ["क", "ख", "ग", "घ"]
     y_start = 840
     for i, opt in enumerate(data["options"][:4]):
         is_correct = show_answer and i == int(data["answer_index"])
