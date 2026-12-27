@@ -228,7 +228,7 @@ def draw_quiz_frame(data: dict, slot: str, show_answer: bool, out_path: Path):
 
     # Options
     opt_font = get_font(48)
-    labels = ["क", "ख", "ग", "घ"]
+    labels = ["\u0915", "\u0916", "\u0917", "\u0918"]
     y_start = 840
     for i, opt in enumerate(data["options"][:4]):
         is_correct = show_answer and i == int(data["answer_index"])
