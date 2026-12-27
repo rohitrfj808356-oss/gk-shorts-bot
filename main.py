@@ -353,8 +353,17 @@ def create_card_frame(
 
 # ---------------- AUDIO & VIDEO ----------------
 async def make_tts(text: str, voice: str, rate: str, out_path: Path):
-    communicate = edge_tts.Communicate(text, voice=voice, rate=rate)
-    await communicate.save(str(out_path))
+    voices = [voice, "hi-IN-SwaraNeural" if voice == "hi-IN-MadhurNeural" else "hi-IN-MadhurNeural"]
+    for attempt in range(4):
+        try:
+            v = voices[attempt % len(voices)]
+            communicate = edge_tts.Communicate(text, voice=v, rate=rate)
+            await communicate.save(str(out_path))
+            return
+        except Exception as e:
+            print(f"TTS retry {attempt+1} failed: {e}")
+            await asyncio.sleep(2 + attempt * 2)
+    raise RuntimeError("edge-tts failed after 4 retries")
 
 
 def get_duration(file_path: Path) -> float:
