@@ -402,6 +402,24 @@ def render_clip_with_zoompan(img_path: Path, audio_path: Path, duration: float, 
     )
 
 
+
+import json, base64
+def render_remotion_clip(badge, title, subtitle, img_path, audio_path, duration, out_clip, idx, theme_idx):
+    templates = ["card3d", "split", "stack", "kinetic"]
+    tpl = templates[idx % len(templates)]
+    img_url = ""
+    if img_path and Path(img_path).exists():
+        mime = "image/jpeg"
+        b64 = base64.b64encode(Path(img_path).read_bytes()).decode("ascii")
+        img_url = f"data:{mime};base64,{b64}"
+    frames = max(60, int(duration * 30))
+    props = {"badge": badge, "title": title, "subtitle": subtitle, "imageUrl": img_url, "themeIndex": theme_idx, "template": tpl}
+    props_file = Path("remotion_app/props.json")
+    props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
+    silent_mp4 = Path(str(out_clip) + ".silent.mp4")
+    subprocess.run(["npx", "remotion", "render", "src/index.js", "Gk3DReel", str(silent_mp4.resolve()), "--props", str(props_file.resolve()), "--frames", f"0-{frames-1}", "--concurrency=2"], cwd="remotion_app", check=True)
+    subprocess.run(["ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(audio_path), "-c:v", "copy", "-c:a", "aac", "-shortest", str(out_clip)], check=True)
+
 def render_video(data: dict, slot: str) -> Path:
     theme_name = random.choice(list(THEMES.keys()))
     theme = THEMES[theme_name]
@@ -418,8 +436,7 @@ def render_video(data: dict, slot: str) -> Path:
     asyncio.run(make_tts(f"{data['topic']}। {data['intro_line']}", voice, rate, intro_mp3))
     first_img = TEMP_DIR / "photo_0.jpg"
     fetch_wikimedia_image(data["items"][0]["image_query"], first_img)
-    create_card_frame("GK EXPRESS", data["topic"], data["intro_line"], first_img, theme, intro_img)
-    render_clip_with_zoompan(intro_img, intro_mp3, get_duration(intro_mp3), intro_clip, 0)
+    render_remotion_clip("GK EXPRESS", data["topic"], data["intro_line"], first_img, intro_mp3, get_duration(intro_mp3), intro_clip, 0, 0)
     segments.append(intro_clip)
 
     # Item segments (zero pause)
@@ -449,7 +466,7 @@ def render_video(data: dict, slot: str) -> Path:
     outro_clip = TEMP_DIR / "seg_outro.mp4"
     asyncio.run(make_tts(data["outro_line"], voice, rate, outro_mp3))
     create_card_frame("कमेंट करें", data["topic"], data["outro_line"], first_img, theme, outro_img)
-    render_clip_with_zoompan(outro_img, outro_mp3, get_duration(outro_mp3), outro_clip, 2)
+    render_remotion_clip("FOLLOW", data["topic"], data["outro_line"], first_img, outro_mp3, get_duration(outro_mp3), outro_clip, 3, 3)
     segments.append(outro_clip)
 
     # Concat all clips cleanly (zero silence gap)
