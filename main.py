@@ -274,18 +274,32 @@ def pick_topic(video_type: str) -> dict:
     return random.choice(unused)
 
 
-# ---------- TTS & RENDER ----------
+# ---------- TTS WITH AUTO-FALLBACK (EDGE-TTS + GTTS BACKUP) ----------
 
-async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int = 3):
+async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int = 4):
+    voices = [voice, "hi-IN-SwaraNeural", "en-IN-NeerjaNeural"]
     for attempt in range(1, retries + 1):
+        current_voice = voices[min(attempt - 1, len(voices) - 1)]
         try:
-            comm = edge_tts.Communicate(text=text, voice=voice, rate=rate)
+            comm = edge_tts.Communicate(text=text, voice=current_voice, rate=rate)
             await comm.save(str(out_mp3))
             if out_mp3.exists() and out_mp3.stat().st_size > 1000:
                 return
         except Exception as e:
-            print(f"TTS retry {attempt}/{retries} failed: {e}")
-            time.sleep(2 * attempt)
+            print(f"TTS retry {attempt}/{retries} ({current_voice}) failed: {e}")
+            await asyncio.sleep(3 * attempt)
+
+    # Final fallback: gTTS (agar edge-tts block ho jaye to job fail na ho)
+    try:
+        from gtts import gTTS
+        tts = gTTS(text=text, lang="hi", slow=False)
+        tts.save(str(out_mp3))
+        if out_mp3.exists() and out_mp3.stat().st_size > 1000:
+            print("TTS_FALLBACK_USED: gTTS")
+            return
+    except Exception as e:
+        print(f"gTTS fallback failed: {e}")
+
     raise RuntimeError(f"TTS failed after {retries} attempts for: {text[:40]}")
 
 
@@ -357,6 +371,7 @@ def render_video(data: dict, video_type: str) -> Path:
         }
         render_scene(props, mp3_p, clip_p)
         clips.append(clip_p)
+        time.sleep(1)
 
     concat_file = TEMP_DIR / "concat.txt"
     concat_file.write_text(
