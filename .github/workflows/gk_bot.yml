@@ -1,9 +1,8 @@
-name: YouTube 24x7 Blender 3D Bot
+name: YouTube 24x7 Kaggle GPU 3D Bot
 
 on:
   schedule:
     - cron: '30 3 * * *'   # Short 1: 9:00 AM IST
-    - cron: '30 12 * * *'  # Long:    6:00 PM IST
     - cron: '0 16 * * *'   # Short 2: 9:30 PM IST
   workflow_dispatch:
     inputs:
@@ -27,30 +26,22 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Blender, FFmpeg, Xvfb & Dependencies
+      - name: Install Dependencies & Kaggle CLI
         run: |
-          sudo apt-get update && sudo apt-get install -y blender ffmpeg xvfb fonts-dejavu-core
           pip install -r requirements.txt
-          pip install -U edge-tts gTTS
+          pip install -U "kaggle>=1.8.0"
 
-      - name: Decide format (Short vs Long)
-        id: format
-        run: |
-          if [ "${{ github.event.schedule }}" = "30 12 * * *" ] || [ "${{ github.event.inputs.mode }}" = "long" ]; then
-            echo "TYPE=long" >> $GITHUB_OUTPUT
-          else
-            echo "TYPE=short" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Run Blender 3D Bot
+      - name: Run Kaggle GPU 3D Bot
         env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python main.py --type ${{ steps.format.outputs.TYPE }}
+        run: python main.py --type ${{ github.event.inputs.mode || 'short' }}
 
       - name: Commit used_topics.json
         run: |
