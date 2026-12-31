@@ -143,7 +143,14 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
         print("OPENROUTER_API_KEY missing, using built-in 3D fallback.")
         return None
 
-    model = os.getenv("OPENROUTER_MODEL", "google/gemini-2.0-flash-001").strip()
+    models = [
+        os.getenv("OPENROUTER_MODEL", "").strip(),
+        "google/gemini-2.0-flash-exp:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "openrouter/auto",
+    ]
+    models = [m for m in models if m]
+
     blocked_machines = list({i.get("machine", "") for i in history[-120:] if i.get("machine")})
     blocked_topics = [i.get("topic", "") for i in history[-120:] if i.get("topic")]
 
@@ -171,13 +178,13 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
-    payload = json.dumps({
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0.75,
-    }).encode("utf-8")
 
-    for attempt in range(1, 5):
+    for attempt, model_id in enumerate(models, start=1):
+        payload = json.dumps({
+            "model": model_id,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.75,
+        }).encode("utf-8")
         req = urlrequest.Request(url, data=payload, headers=headers, method="POST")
         try:
             with urlrequest.urlopen(req, timeout=55) as resp:
@@ -188,10 +195,11 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
 
             required = {"category", "machine", "topic", "hook_title", "hook_sub", "outro_line", "scenes"}
             if required.issubset(data.keys()) and len(data["scenes"]) >= 3 and not is_duplicate(data["topic"], data["machine"], history):
-                print(f"OPENROUTER_BLENDER_TOPIC ({video_type}): {data['topic']} [{data['machine']}]")
+                print(f"OPENROUTER_BLENDER_TOPIC ({video_type}) via {model_id}: {data['topic']} [{data['machine']}]")
                 return data
+            print(f"Duplicate/invalid JSON from {model_id}, trying next model...")
         except Exception as e:
-            print(f"OpenRouter attempt {attempt} failed: {e}")
+            print(f"OpenRouter attempt {attempt} ({model_id}) failed: {e}")
             time.sleep(2)
 
     return None
@@ -242,6 +250,7 @@ scene.render.fps = {FPS}
 scene.render.image_settings.file_format = 'FFMPEG'
 scene.render.ffmpeg.format = 'MPEG4'
 scene.render.ffmpeg.codec = 'H264'
+scene.render.use_file_extension = False
 scene.render.filepath = r"{out_mp4.resolve().as_posix()}"
 
 world = bpy.data.worlds.new("World")
@@ -327,10 +336,17 @@ bpy.ops.render.render(animation=True)
 
 def render_blender_clip(blender_body: str, total_frames: int, out_mp4: Path):
     script_path = out_mp4.with_suffix(".py")
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
     build_blender_script(blender_body, total_frames, out_mp4, script_path)
 
     def _run():
-        subprocess.run(["blender", "--background", "--python", str(script_path)], check=True, timeout=240)
+        res = subprocess.run(
+            ["blender", "--background", "--python", str(script_path)],
+            capture_output=True, text=True, timeout=240,
+        )
+        if res.returncode != 0:
+            print("BLENDER_STDERR:", res.stderr[-1000:])
+            raise RuntimeError(f"Blender failed with code {res.returncode}")
 
     try:
         _run()
@@ -346,9 +362,12 @@ add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(1.0, 0.8
         _run()
 
     if not out_mp4.exists():
-        matches = list(out_mp4.parent.glob(f"{out_mp4.stem}*.mp4"))
+        matches = sorted(out_mp4.parent.glob(f"{out_mp4.stem}*.mp4"))
         if matches:
             shutil.move(str(matches[0]), str(out_mp4))
+    if not out_mp4.exists():
+        print("TEMP_DIR_FILES:", list(out_mp4.parent.glob("*")))
+        raise FileNotFoundError(f"Blender output still missing: {out_mp4}")
 
 
 # ---------- TTS + WORD-BY-WORD YELLOW KARAOKE CAPTIONS ----------
