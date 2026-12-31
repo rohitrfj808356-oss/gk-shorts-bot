@@ -1,3 +1,4 @@
+import argparse
 import asyncio
 import hashlib
 import json
@@ -6,6 +7,8 @@ import random
 import shutil
 import subprocess
 import time
+from datetime import datetime
+from difflib import SequenceMatcher
 from pathlib import Path
 from urllib import request as urlrequest
 
@@ -16,171 +19,262 @@ REMOTION_DIR = Path("remotion_app")
 HISTORY_FILE = Path("used_topics.json")
 TEMP_DIR.mkdir(exist_ok=True)
 
+# Fallback pool (jab OpenRouter API down ho ya key missing ho)
 TOPICS = [
     {
-        "category": "WORLD GEOGRAPHY",
-        "topic": "Duniya Ke 7 Mahadweep",
-        "intro_line": "Kya aapko pata hai duniya mein 7 continents hain aur sabse bada Asia hai? Chaliye 30 seconds mein dekhte hain!",
-        "stat": "7",
-        "stat_label": "CONTINENTS",
-        "donut_pct": "30",
-        "donut_label": "EARTH LAND COVERED BY ASIA",
-        "donut_sub": "Asia akela duniya ka lagbhag 30% land area cover karta hai!",
+        "category": "ENGINEERING EXPLAINER",
+        "machine": "helicopter",
+        "topic": "Helicopter Kaise Udta Hai",
+        "hook_title": "Ek Dibbe Pe Bada Pankha!",
+        "hook_sub": "Seedha pankha lagao to dibba ulta ghoomne lagega!",
+        "stat": "6",
+        "stat_label": "CORE PROBLEMS SOLVED",
+        "donut_pct": "100",
+        "donut_label": "AUTOROTATION SAFE LANDING",
+        "donut_sub": "Engine band hone par bhi cycle ke freewheel ki tarah blades ghoomti rehti hain!",
         "chart": [
-            {"label": "Asia", "value": 44},
-            {"label": "Africa", "value": 30},
-            {"label": "N. America", "value": 24},
-            {"label": "S. America", "value": 18},
-            {"label": "Antarctica", "value": 14},
-            {"label": "Europe", "value": 10},
-            {"label": "Australia", "value": 8},
+            {"label": "Tail Rotor", "value": 95},
+            {"label": "Swash Plate", "value": 90},
+            {"label": "Blade Hinge", "value": 85},
+            {"label": "Gearbox", "value": 80},
+            {"label": "Freewheel", "value": 75},
         ],
-        "hook_title": "Ek Continent Jisme Desert Nahi!",
-        "hook_sub": "Europe akela aisa continent hai jisme koi bhi desert nahi hai!",
-        "outro_line": "Aapka favourite continent kaunsa hai? Comment mein likhein aur follow karein!",
+        "scenes": [
+            {
+                "template": "hook_cards",
+                "title": "Ek Dibbe Pe Pankha!",
+                "subtitle": "Problem 1: Ulta Ghoomna",
+                "voice_text": "Ek dibbe ke upar bada pankha laga do. Lo bhai, helicopter taiyaar! Lekin jaise hi pankha ghoomega, dibba ulti taraf ghoomne lagega aur tum lattu ban jaoge.",
+            },
+            {
+                "template": "big_counter",
+                "title": "Fix 1: Tail Rotor",
+                "bigStat": "1",
+                "statLabel": "TAIL ROTOR",
+                "subtitle": "Peeche chhota pankha",
+                "voice_text": "Iska jugaad? Peeche ek lambi poonchh nikalo aur uske kone par chhota pankha laga do. Yeh dibbe ko ulta ghoomne se rokega. Yahi hai Tail Rotor.",
+            },
+            {
+                "template": "bar_chart",
+                "title": "Helicopter Ka Dimag: Key Parts",
+                "subtitle": "Har part ek problem ka tod",
+                "voice_text": "Aage jaane ke liye pankhe ko tircha karna padta hai — yeh kaam karti hai Swash Plate. Aur ek taraf zyada lift ko balance karta hai darwaze jaisa Blade Hinge.",
+            },
+            {
+                "template": "donut_stat",
+                "title": "Engine Band Ho Jaye Toh?",
+                "bigStat": "100",
+                "statLabel": "FREEWHEEL SAFETY",
+                "subtitle": "Cycle ke pedal wala jugaad",
+                "voice_text": "Sabse bada dar: engine band ho jaye toh? Cycle ka pedal band karne par bhi pahiya ghoomta hai na? Bilkul waise hi Freewheel ki wajah se helicopter firki ki tarah safe utar sakta hai.",
+            },
+            {
+                "template": "hook_cards",
+                "title": "Seamless Loop!",
+                "subtitle": "Dobara dekho kaise bana",
+                "voice_text": "Ab wahi lakdi ka dibba asli helicopter ban chuka hai. Aur ise banane ke liye humne sabse pehle kya kiya tha?",
+            },
+        ],
+        "outro_line": "Aur ise banane ke liye humne sabse pehle kya kiya tha?",
     },
     {
-        "category": "INDIA GK",
-        "topic": "Bharat Ke Top 5 Sabse Bade Rajya",
-        "intro_line": "Area ke hisaab se Bharat ke top 5 sabse bade rajya kaunse hain? Chaliye compare karte hain!",
-        "stat": "28",
-        "stat_label": "INDIAN STATES",
-        "donut_pct": "10",
-        "donut_label": "INDIA AREA IN RAJASTHAN",
-        "donut_sub": "Rajasthan akela Bharat ka lagbhag 10.4% area cover karta hai!",
-        "chart": [
-            {"label": "Rajasthan", "value": 342},
-            {"label": "Madhya Pradesh", "value": 308},
-            {"label": "Maharashtra", "value": 307},
-            {"label": "Uttar Pradesh", "value": 243},
-            {"label": "Gujarat", "value": 196},
-        ],
-        "hook_title": "Rajasthan Hai Number 1!",
-        "hook_sub": "Area mein Rajasthan sabse bada aur Goa sabse chhota rajya hai!",
-        "outro_line": "Aap kis rajya se ye video dekh rahe hain? Comment mein zaroor batayein!",
-    },
-    {
-        "category": "WORLD GK",
-        "topic": "Duniya Ke 5 Sabse Bade Mahasagar",
-        "intro_line": "Duniya ke 5 sabse bade oceans kaunse hain? Number 1 itna bada hai ki usmein saare continents sama sakte hain!",
-        "stat": "5",
-        "stat_label": "OCEANS",
-        "donut_pct": "46",
-        "donut_label": "OCEAN AREA IN PACIFIC",
-        "donut_sub": "Pacific Ocean akela duniya ke lagbhag 46% paani ko cover karta hai!",
-        "chart": [
-            {"label": "Pacific", "value": 165},
-            {"label": "Atlantic", "value": 106},
-            {"label": "Indian", "value": 70},
-            {"label": "Southern", "value": 20},
-            {"label": "Arctic", "value": 14},
-        ],
-        "hook_title": "Mariana Trench Yahin Hai!",
-        "hook_sub": "Pacific Ocean duniya ka sabse bada aur sabse gehra mahasagar hai!",
-        "outro_line": "Aise hi daily GK Shorts ke liye channel ko subscribe karein!",
-    },
-    {
-        "category": "SCIENCE & SPACE",
-        "topic": "Solar System Ke Sabse Bade Planets",
-        "intro_line": "Solar system ke 5 sabse bade grah kaunse hain? Chaliye unka size compare karte hain!",
-        "stat": "8",
-        "stat_label": "PLANETS",
+        "category": "EVERYDAY TECH",
+        "machine": "pressure_cooker",
+        "topic": "Pressure Cooker Kaise Kaam Karta Hai",
+        "hook_title": "Bhaap Se Dal Jaldi Kaise Pakti Hai?",
+        "hook_sub": "Paani 100C nahi, 120C pe ubalta hai!",
+        "stat": "120",
+        "stat_label": "DEGREES CELSIUS",
         "donut_pct": "70",
-        "donut_label": "PLANET MASS IN JUPITER",
-        "donut_sub": "Jupiter akela baaki sabhi grahon ke total mass se zyada bhaari hai!",
+        "donut_label": "TIME SAVED VS OPEN POT",
+        "donut_sub": "Pressure badhne se paani ka boiling point upar chala jata hai!",
         "chart": [
-            {"label": "Jupiter", "value": 140},
-            {"label": "Saturn", "value": 116},
-            {"label": "Uranus", "value": 51},
-            {"label": "Neptune", "value": 49},
-            {"label": "Earth", "value": 13},
+            {"label": "Steam Lock", "value": 100},
+            {"label": "Boiling 120C", "value": 92},
+            {"label": "Whistle Valve", "value": 84},
+            {"label": "Safety Plug", "value": 78},
+            {"label": "Rubber Gasket", "value": 70},
         ],
-        "hook_title": "Jupiter Sabse Bada Grah Hai!",
-        "hook_sub": "Jupiter ke andar 1300 se zyada Earth aaram se sama sakti hain!",
-        "outro_line": "Aapko space facts pasand hain to comment mein 'SPACE' likhein!",
-    },
-    {
-        "category": "INDIA GEOGRAPHY",
-        "topic": "Bharat Ki Sabse Lambi Nadiyan",
-        "intro_line": "Bharat mein behne wali sabse lambi nadiyan kaunsi hain? Dekhiye rank aur length comparison!",
-        "stat": "2525",
-        "stat_label": "KM GANGA LENGTH",
-        "donut_pct": "26",
-        "donut_label": "INDIA BASIN COVERED",
-        "donut_sub": "Ganga Bharat ki sabse lambi nadi hai jiski lambai 2525 km hai!",
-        "chart": [
-            {"label": "Ganga", "value": 2525},
-            {"label": "Godavari", "value": 1465},
-            {"label": "Krishna", "value": 1400},
-            {"label": "Yamuna", "value": 1376},
-            {"label": "Narmada", "value": 1312},
+        "scenes": [
+            {
+                "template": "hook_cards",
+                "title": "Khule Bartan Ki Problem",
+                "subtitle": "100C ke baad paani udd jata hai",
+                "voice_text": "Khule patile mein dal pakane jaoge toh paani 100 degree par hi bhaap banke udd jayega. Garmi badhaoge bhi toh dal jaldi nahi galegi.",
+            },
+            {
+                "template": "big_counter",
+                "title": "Fix: Dhakkan Seal",
+                "bigStat": "120",
+                "statLabel": "C BOILING POINT",
+                "subtitle": "Rubber Gasket ka kamaal",
+                "voice_text": "Jugaad simple hai: upar tight rubber gasket wala dhakkan laga do. Bhaap bahar nahi nikal payegi toh pressure badhega, aur paani 100 ke bajaye 120 degree par ublega.",
+            },
+            {
+                "template": "donut_stat",
+                "title": "Leaking Valve = Seeti!",
+                "bigStat": "70",
+                "statLabel": "TIME SAVED %",
+                "subtitle": "Zyada pressure ho toh blast rokta hai",
+                "voice_text": "Lekin agar bhaap bahar hi na nikli toh cooker fat sakta hai. Isliye upar bhaari weight valve laga diya — pressure limit cross hote hi wo Pee karke extra bhaap nikaal deta hai.",
+            },
+            {
+                "template": "bar_chart",
+                "title": "Cooker Ke 5 Security Guards",
+                "subtitle": "Har part ek suraksha kawach",
+                "voice_text": "Gasket, Steam Lock, Whistle Valve aur Safety Plug — sab milkar cooker ko bomb banne se bachaate hain aur aapka time 70 percent tak bachate hain.",
+            },
+            {
+                "template": "hook_cards",
+                "title": "Agla Jugaad?",
+                "subtitle": "Comment mein machine ka naam likho!",
+                "voice_text": "Ab pata chala cooker seeti kyun maarta hai? Aur yeh sab shuru hua tha kis problem se?",
+            },
         ],
-        "hook_title": "Godavari Ko Dakshin Ganga Kehte Hain!",
-        "hook_sub": "Ganga ke baad Bharat ki doosri sabse lambi nadi Godavari hai!",
-        "outro_line": "Aapke shehar ke paas kaunsi nadi behti hai? Comment mein batayein!",
+        "outro_line": "Ab pata chala cooker seeti kyun maarta hai?",
     },
 ]
 
 
-def load_used_hashes() -> set:
+# ---------- 3-LAYER ANTI-REPEAT SYSTEM ----------
+
+def load_history() -> list:
     if HISTORY_FILE.exists():
         try:
-            return set(json.loads(HISTORY_FILE.read_text(encoding="utf-8")))
+            data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                if data and isinstance(data[0], str):
+                    return [{"hash": h, "machine": "", "topic": ""} for h in data]
+                return data
         except Exception:
-            return set()
-    return set()
-
-
-def save_used_hash(topic_hash: str):
-    used = load_used_hashes()
-    used.add(topic_hash)
-    HISTORY_FILE.write_text(json.dumps(sorted(used), indent=2), encoding="utf-8")
+            pass
+    return []
 
 
 def topic_hash(topic_name: str) -> str:
     return hashlib.md5(topic_name.strip().lower().encode("utf-8")).hexdigest()[:12]
 
 
-def generate_ai_topic(used_hashes: set) -> dict | None:
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+def save_used_topic(topic: str, machine: str, video_type: str):
+    history = load_history()
+    history.append({
+        "hash": topic_hash(topic),
+        "machine": machine.strip().lower(),
+        "topic": topic.strip(),
+        "type": video_type,
+        "date": datetime.now().strftime("%Y-%m-%d"),
+    })
+    HISTORY_FILE.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def is_duplicate(new_topic: str, new_machine: str, history: list, threshold: float = 0.65) -> bool:
+    new_h = topic_hash(new_topic)
+    new_m = new_machine.strip().lower()
+    new_t = new_topic.strip().lower()
+    for item in history:
+        if item.get("hash") == new_h:
+            return True
+        if new_m and item.get("machine", "").lower() == new_m:
+            return True
+        old_t = item.get("topic", "").lower()
+        if old_t and SequenceMatcher(None, new_t, old_t).ratio() >= threshold:
+            return True
+    return False
+
+
+# ---------- OPENROUTER SCRIPT GENERATOR (@learnwithdev.hq style) ----------
+
+def generate_ai_topic(video_type: str, history: list) -> dict | None:
+    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not api_key:
+        print("OPENROUTER_API_KEY missing, using built-in pool.")
         return None
-    prompt = (
-        "Generate 1 unique, high-retention Indian GK or World Geography topic in HINGLISH (Roman script ONLY, zero Devanagari). "
-        "Return ONLY valid JSON with exact keys: category, topic, intro_line, stat, stat_label, donut_pct (string number 10-95), "
-        "donut_label, donut_sub, chart (array of 5 objects with label and numeric value sorted descending), "
-        "hook_title, hook_sub, outro_line."
+
+    model = os.getenv("OPENROUTER_MODEL", "google/gemini-2.0-flash-001").strip()
+    blocked_machines = list({i.get("machine", "") for i in history[-120:] if i.get("machine")})
+    blocked_topics = [i.get("topic", "") for i in history[-120:] if i.get("topic")]
+
+    scene_count = 10 if video_type == "long" else 5
+    style_note = (
+        "Follow exact 10-beat engineering build-from-scratch structure: "
+        "1) Basic DIY jugaad & immediate failure, 2) Fix 1 + technical name at end, "
+        "3) Misconception bust + Fix 2, 4) Next problem trap, 5) Cutaway mechanism (Fix 3), "
+        "6) Desi everyday analogy (Fix 4), 7) Power/engine problem (Fix 5), "
+        "8) Emergency failure safety fix (Fix 6), 9) Transformation into real machine, "
+        "10) Seamless loop line linking back to scene 1."
+        if video_type == "long"
+        else "Follow crisp 5-beat loopable Short structure: "
+        "1) Hook + funny failure problem, 2) Simple desi jugaad fix, 3) Hidden trick/analogy, "
+        "4) Quick key comparison/stat, 5) Seamless loop ending line."
     )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
-    payload = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    req = urlrequest.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
-    try:
-        with urlrequest.urlopen(req, timeout=25) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-        text = raw["candidates"][0]["content"]["parts"][0]["text"].strip()
-        text = text.replace("```json", "").replace("```", "").strip()
-        data = json.loads(text)
-        required = {"category", "topic", "intro_line", "stat", "stat_label", "donut_pct", "donut_label", "donut_sub", "chart", "hook_title", "hook_sub", "outro_line"}
-        if required.issubset(data.keys()) and topic_hash(data["topic"]) not in used_hashes:
-            print(f"AI_TOPIC_GENERATED: {data['topic']}")
-            return data
-    except Exception as e:
-        print(f"AI topic skipped ({e}), using built-in pool.")
+
+    prompt = (
+        f"Generate 1 UNIQUE, super-engaging Hinglish (Roman script ONLY, ZERO Devanagari) engineering/science explainer "
+        f"about how a real machine or everyday tech works. Tone: energetic friendly dost, short punchy sentences, rhetorical questions ('Ji nahi!', 'Kaise?', 'Iska jugaad?'). "
+        f"DO NOT repeat these machines: {blocked_machines}. "
+        f"DO NOT repeat these topics: {blocked_topics}. "
+        f"{style_note}\n"
+        f"Return ONLY valid JSON with exact keys:\n"
+        f"category (string), machine (single lowercase noun e.g. 'airplane'), topic (string), "
+        f"hook_title (string), hook_sub (string), stat (string number), stat_label (string), "
+        f"donut_pct (string number 10-100), donut_label (string), donut_sub (string), "
+        f"chart (array of 5 objects with 'label' and numeric 'value' sorted descending), "
+        f"outro_line (string), "
+        f"scenes (array of EXACTLY {scene_count} objects, each with keys: "
+        f"'template' (one of: 'hook_cards', 'big_counter', 'bar_chart', 'donut_stat'), "
+        f"'title', 'subtitle', 'voice_text' (punchy Hinglish narration), and optional 'bigStat'/'statLabel')."
+    )
+
+    url = "https://openrouter.ai/api/v1/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = json.dumps({
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.8,
+    }).encode("utf-8")
+
+    for attempt in range(1, 5):
+        req = urlrequest.Request(url, data=payload, headers=headers, method="POST")
+        try:
+            with urlrequest.urlopen(req, timeout=45) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            text = raw["choices"][0]["message"]["content"].strip()
+            text = text.replace("```json", "").replace("```", "").strip()
+            data = json.loads(text)
+
+            required = {
+                "category", "machine", "topic", "hook_title", "hook_sub",
+                "stat", "stat_label", "donut_pct", "donut_label", "donut_sub",
+                "chart", "scenes", "outro_line",
+            }
+            if required.issubset(data.keys()) and not is_duplicate(data["topic"], data["machine"], history):
+                print(f"OPENROUTER_TOPIC_GENERATED ({video_type}): {data['topic']} [{data['machine']}]")
+                return data
+            print(f"Duplicate/invalid AI topic on attempt {attempt}, retrying...")
+        except Exception as e:
+            print(f"OpenRouter attempt {attempt} failed: {e}")
+            time.sleep(2)
+
     return None
 
 
-def pick_topic() -> dict:
-    used = load_used_hashes()
-    ai_topic = generate_ai_topic(used)
+def pick_topic(video_type: str) -> dict:
+    history = load_history()
+    ai_topic = generate_ai_topic(video_type, history)
     if ai_topic:
         return ai_topic
 
-    unused = [t for t in TOPICS if topic_hash(t["topic"]) not in used]
+    unused = [t for t in TOPICS if not is_duplicate(t["topic"], t["machine"], history)]
     if not unused:
-        HISTORY_FILE.unlink(missing_ok=True)
+        HISTORY_FILE.write_text("[]", encoding="utf-8")
         unused = TOPICS[:]
     return random.choice(unused)
 
+
+# ---------- TTS & RENDER ----------
 
 async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int = 3):
     for attempt in range(1, retries + 1):
@@ -198,13 +292,9 @@ async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int
 def get_duration(media_path: Path) -> float:
     out = subprocess.check_output(
         [
-            "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
+            "ffprobe", "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
             str(media_path),
         ],
         text=True,
@@ -221,116 +311,48 @@ def render_scene(props: dict, audio_path: Path, out_clip: Path):
 
     subprocess.run(
         [
-            "npx",
-            "remotion",
-            "render",
-            "src/index.js",
-            "ExplainerReel",
+            "npx", "remotion", "render", "src/index.js", "ExplainerReel",
             str(silent_mp4.resolve()),
-            "--props",
-            str(props_file.resolve()),
-            "--frames",
-            f"0-{frames - 1}",
+            "--props", str(props_file.resolve()),
+            "--frames", f"0-{frames - 1}",
             "--concurrency=2",
         ],
         cwd=str(REMOTION_DIR),
         check=True,
     )
-
     subprocess.run(
         [
-            "ffmpeg",
-            "-y",
-            "-i",
-            str(silent_mp4),
-            "-i",
-            str(audio_path),
-            "-af",
-            "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:stop_periods=-1:stop_duration=0.10:stop_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=11",
-            "-c:v",
-            "copy",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-shortest",
+            "ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(audio_path),
+            "-af", "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:stop_periods=-1:stop_duration=0.10:stop_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=11",
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
             str(out_clip),
         ],
         check=True,
     )
 
 
-def render_video(data: dict) -> Path:
+def render_video(data: dict, video_type: str) -> Path:
     theme_idx = random.randint(0, 3)
-    voice = random.choice(["hi-IN-MadhurNeural", "hi-IN-SwaraNeural"])
-    rate = random.choice(["+15%", "+16%", "+18%"])
-    print(f"Topic: {data['topic']} | Theme: {theme_idx} | Voice: {voice} | Rate: {rate}")
-
-    top_items = data["chart"][:3]
-    top_summary = (
-        f"Sabse upar hai {top_items[0]['label']}, uske baad {top_items[1]['label']} aur {top_items[2]['label']}."
-        if len(top_items) >= 3
-        else f"Number 1 hai {top_items[0]['label']}."
-    )
-
-    scenes = [
-        {
-            "template": "hook_cards",
-            "title": data["hook_title"],
-            "subtitle": data["hook_sub"],
-            "caption": data["intro_line"],
-            "voice_text": data["intro_line"],
-        },
-        {
-            "template": "big_counter",
-            "title": data["topic"],
-            "bigStat": str(data["stat"]),
-            "statLabel": data["stat_label"],
-            "subtitle": f"Total {data['stat']} {data['stat_label']} — chaliye rank wise dekhte hain!",
-            "caption": f"Total {data['stat']} {data['stat_label']} — chaliye rank wise dekhte hain!",
-            "voice_text": f"Total {data['stat']} {data['stat_label']} — chaliye rank wise dekhte hain!",
-        },
-        {
-            "template": "bar_chart",
-            "title": f"{data['topic']} — Comparison",
-            "chartItems": data["chart"],
-            "subtitle": f"Number 1: {data['chart'][0]['label']}",
-            "caption": top_summary,
-            "voice_text": top_summary,
-        },
-        {
-            "template": "donut_stat",
-            "title": data["donut_label"],
-            "bigStat": str(data["donut_pct"]),
-            "statLabel": data["donut_label"],
-            "subtitle": data["donut_sub"],
-            "caption": data["donut_sub"],
-            "voice_text": data["donut_sub"],
-        },
-        {
-            "template": "hook_cards",
-            "title": "Follow For Daily GK!",
-            "subtitle": data["outro_line"],
-            "caption": data["outro_line"],
-            "voice_text": data["outro_line"],
-        },
-    ]
+    voice = "hi-IN-MadhurNeural"
+    rate = "+10%" if video_type == "long" else "+16%"
+    print(f"Rendering [{video_type.upper()}]: {data['topic']} | Theme: {theme_idx} | Voice: {voice} | Rate: {rate}")
 
     clips = []
-    for i, sc in enumerate(scenes, start=1):
+    for i, sc in enumerate(data["scenes"], start=1):
         mp3_p = TEMP_DIR / f"sc_{i}.mp3"
         clip_p = TEMP_DIR / f"sc_{i}.mp4"
         asyncio.run(make_tts(sc["voice_text"], voice, rate, mp3_p))
+
         props = {
-            "badge": "GK EXPRESS",
+            "badge": "TECH JUGAAD" if video_type == "long" else "GK EXPRESS",
             "category": data["category"],
-            "title": sc["title"],
-            "subtitle": sc["subtitle"],
-            "caption": sc["caption"],
-            "template": sc["template"],
-            "bigStat": sc.get("bigStat", "7"),
-            "statLabel": sc.get("statLabel", "FACT"),
-            "chartItems": sc.get("chartItems", []),
+            "title": sc.get("title", data["topic"]),
+            "subtitle": sc.get("subtitle", ""),
+            "caption": sc["voice_text"],
+            "template": sc.get("template", "hook_cards"),
+            "bigStat": str(sc.get("bigStat", data["stat"])),
+            "statLabel": sc.get("statLabel", data["stat_label"]),
+            "chartItems": data.get("chart", []),
             "themeIndex": theme_idx,
         }
         render_scene(props, mp3_p, clip_p)
@@ -341,7 +363,7 @@ def render_video(data: dict) -> Path:
         "\n".join(f"file '{c.resolve().as_posix()}'" for c in clips),
         encoding="utf-8",
     )
-    out_mp4 = TEMP_DIR / "short.mp4"
+    out_mp4 = TEMP_DIR / f"{video_type}.mp4"
     subprocess.run(
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file), "-c", "copy", str(out_mp4)],
         check=True,
@@ -350,7 +372,9 @@ def render_video(data: dict) -> Path:
     return out_mp4
 
 
-def upload_to_youtube(video_path: Path, data: dict) -> str:
+# ---------- YOUTUBE UPLOAD & TELEGRAM ----------
+
+def upload_to_youtube(video_path: Path, data: dict, video_type: str) -> str:
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
@@ -366,17 +390,26 @@ def upload_to_youtube(video_path: Path, data: dict) -> str:
     creds.refresh(Request())
     youtube = build("youtube", "v3", credentials=creds)
 
-    title = f"{data['topic']} #shorts #gk #generalknowledge"[:95]
+    if video_type == "short":
+        title = f"{data['topic']} #shorts #science #engineering"[:95]
+        tags = ["shorts", "engineering", "how it works", "hindi science", "gk express"]
+        url_prefix = "https://youtube.com/shorts/"
+    else:
+        title = f"{data['topic']} | Zero Se Samjho (Full Explainer)"[:95]
+        tags = ["engineering explainer", "how things work hindi", "science", "technology"]
+        url_prefix = "https://youtu.be/"
+
     description = (
-        f"{data['intro_line']}\n\n"
+        f"{data['hook_title']}\n"
         f"{data['hook_sub']}\n\n"
-        f"Subscribe for Daily GK Shorts!\n#shorts #gk #gkexpress #generalknowledge #india"
+        f"{data['outro_line']}\n\n"
+        f"#shorts #engineering #science #howitworks #india"
     )
     body = {
         "snippet": {
             "title": title,
             "description": description,
-            "tags": ["gk", "shorts", "gk express", "general knowledge", "india gk", "hinglish gk"],
+            "tags": tags,
             "categoryId": "27",
         },
         "status": {
@@ -388,7 +421,7 @@ def upload_to_youtube(video_path: Path, data: dict) -> str:
     req = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
     res = req.execute()
     vid_id = res["id"]
-    print(f"UPLOADED_YOUTUBE: https://youtube.com/shorts/{vid_id}")
+    print(f"UPLOADED_YOUTUBE: {url_prefix}{vid_id}")
     return vid_id
 
 
@@ -413,11 +446,17 @@ def cleanup():
 
 
 def main():
-    data = pick_topic()
-    video_path = render_video(data)
-    vid_id = upload_to_youtube(video_path, data)
-    save_used_hash(topic_hash(data["topic"]))
-    send_telegram(f"New GK Short Uploaded!\nTopic: {data['topic']}\nhttps://youtube.com/shorts/{vid_id}")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--type", choices=["short", "long"], default="short")
+    args = parser.parse_args()
+
+    data = pick_topic(args.type)
+    video_path = render_video(data, args.type)
+    vid_id = upload_to_youtube(video_path, data, args.type)
+    save_used_topic(data["topic"], data["machine"], args.type)
+
+    link = f"https://youtube.com/shorts/{vid_id}" if args.type == "short" else f"https://youtu.be/{vid_id}"
+    send_telegram(f"New {args.type.upper()} Uploaded!\nTopic: {data['topic']}\n{link}")
     cleanup()
 
 

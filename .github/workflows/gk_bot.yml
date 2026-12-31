@@ -1,52 +1,65 @@
-name: Daily GK Shorts Automation
+name: YouTube 24x7 Explainer Bot
 
 on:
   schedule:
-    # Morning: 8:30 AM IST (UTC 03:00)
-    - cron: '0 3 * * *'
-    # Afternoon: 1:30 PM IST (UTC 08:00)
-    - cron: '0 8 * * *'
-    # Evening: 7:30 PM IST (UTC 14:00)
-    - cron: '0 14 * * *'
+    - cron: '30 3 * * *'   # Short 1: 9:00 AM IST
+    - cron: '30 12 * * *'  # Long:    6:00 PM IST
+    - cron: '0 16 * * *'   # Short 2: 9:30 PM IST
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'short ya long'
+        required: true
+        default: 'short'
+
+permissions:
+  contents: write
 
 jobs:
-  run-gk-bot:
+  generate_and_post:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install FFmpeg & Devanagari Fonts
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core
-
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Set up Node.js
+      - name: Setup Node.js (for Remotion)
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: '20'
 
-      - name: Install Remotion dependencies
-        working-directory: remotion_app
-        run: npm install
+      - name: Install FFmpeg & Dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+          cd remotion_app && npm install && cd ..
 
-      - name: Run GK Bot
+      - name: Decide format (Short vs Long)
+        id: format
+        run: |
+          if [ "${{ github.event.schedule }}" = "30 12 * * *" ] || [ "${{ github.event.inputs.mode }}" = "long" ]; then
+            echo "TYPE=long" >> $GITHUB_OUTPUT
+          else
+            echo "TYPE=short" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run Bot
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python main.py
+        run: python main.py --type ${{ steps.format.outputs.TYPE }}
+
+      - name: Commit used_topics.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add used_topics.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update used topics [skip ci]" && git push)
