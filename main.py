@@ -15,11 +15,14 @@ from urllib import request as urlrequest
 import edge_tts
 
 TEMP_DIR = Path("temp_gk")
-REMOTION_DIR = Path("remotion_app")
 HISTORY_FILE = Path("used_topics.json")
 TEMP_DIR.mkdir(exist_ok=True)
 
-# Fallback pool (jab OpenRouter API down ho ya key missing ho)
+WIDTH = 720
+HEIGHT = 1280
+FPS = 30
+
+# Fallback pool (jab OpenRouter down ho ya key missing ho)
 TOPICS = [
     {
         "category": "ENGINEERING EXPLAINER",
@@ -27,112 +30,76 @@ TOPICS = [
         "topic": "Helicopter Kaise Udta Hai",
         "hook_title": "Ek Dibbe Pe Bada Pankha!",
         "hook_sub": "Seedha pankha lagao to dibba ulta ghoomne lagega!",
-        "stat": "6",
-        "stat_label": "CORE PROBLEMS SOLVED",
-        "donut_pct": "100",
-        "donut_label": "AUTOROTATION SAFE LANDING",
-        "donut_sub": "Engine band hone par bhi cycle ke freewheel ki tarah blades ghoomti rehti hain!",
-        "chart": [
-            {"label": "Tail Rotor", "value": 95},
-            {"label": "Swash Plate", "value": 90},
-            {"label": "Blade Hinge", "value": 85},
-            {"label": "Gearbox", "value": 80},
-            {"label": "Freewheel", "value": 75},
-        ],
-        "scenes": [
-            {
-                "template": "hook_cards",
-                "title": "Ek Dibbe Pe Pankha!",
-                "subtitle": "Problem 1: Ulta Ghoomna",
-                "voice_text": "Ek dibbe ke upar bada pankha laga do. Lo bhai, helicopter taiyaar! Lekin jaise hi pankha ghoomega, dibba ulti taraf ghoomne lagega aur tum lattu ban jaoge.",
-            },
-            {
-                "template": "big_counter",
-                "title": "Fix 1: Tail Rotor",
-                "bigStat": "1",
-                "statLabel": "TAIL ROTOR",
-                "subtitle": "Peeche chhota pankha",
-                "voice_text": "Iska jugaad? Peeche ek lambi poonchh nikalo aur uske kone par chhota pankha laga do. Yeh dibbe ko ulta ghoomne se rokega. Yahi hai Tail Rotor.",
-            },
-            {
-                "template": "bar_chart",
-                "title": "Helicopter Ka Dimag: Key Parts",
-                "subtitle": "Har part ek problem ka tod",
-                "voice_text": "Aage jaane ke liye pankhe ko tircha karna padta hai — yeh kaam karti hai Swash Plate. Aur ek taraf zyada lift ko balance karta hai darwaze jaisa Blade Hinge.",
-            },
-            {
-                "template": "donut_stat",
-                "title": "Engine Band Ho Jaye Toh?",
-                "bigStat": "100",
-                "statLabel": "FREEWHEEL SAFETY",
-                "subtitle": "Cycle ke pedal wala jugaad",
-                "voice_text": "Sabse bada dar: engine band ho jaye toh? Cycle ka pedal band karne par bhi pahiya ghoomta hai na? Bilkul waise hi Freewheel ki wajah se helicopter firki ki tarah safe utar sakta hai.",
-            },
-            {
-                "template": "hook_cards",
-                "title": "Seamless Loop!",
-                "subtitle": "Dobara dekho kaise bana",
-                "voice_text": "Ab wahi lakdi ka dibba asli helicopter ban chuka hai. Aur ise banane ke liye humne sabse pehle kya kiya tha?",
-            },
-        ],
         "outro_line": "Aur ise banane ke liye humne sabse pehle kya kiya tha?",
-    },
-    {
-        "category": "EVERYDAY TECH",
-        "machine": "pressure_cooker",
-        "topic": "Pressure Cooker Kaise Kaam Karta Hai",
-        "hook_title": "Bhaap Se Dal Jaldi Kaise Pakti Hai?",
-        "hook_sub": "Paani 100C nahi, 120C pe ubalta hai!",
-        "stat": "120",
-        "stat_label": "DEGREES CELSIUS",
-        "donut_pct": "70",
-        "donut_label": "TIME SAVED VS OPEN POT",
-        "donut_sub": "Pressure badhne se paani ka boiling point upar chala jata hai!",
-        "chart": [
-            {"label": "Steam Lock", "value": 100},
-            {"label": "Boiling 120C", "value": 92},
-            {"label": "Whistle Valve", "value": 84},
-            {"label": "Safety Plug", "value": 78},
-            {"label": "Rubber Gasket", "value": 70},
-        ],
         "scenes": [
             {
-                "template": "hook_cards",
-                "title": "Khule Bartan Ki Problem",
-                "subtitle": "100C ke baad paani udd jata hai",
-                "voice_text": "Khule patile mein dal pakane jaoge toh paani 100 degree par hi bhaap banke udd jayega. Garmi badhaoge bhi toh dal jaldi nahi galegi.",
+                "voice_text": "Ek dibbe ke upar bada pankha laga do. Lo bhai, helicopter taiyaar! Lekin jaise hi pankha ghoomega, dibba ulti taraf ghoomne lagega aur tum lattu ban jaoge.",
+                "manim_body": """
+title = Text("PROBLEM 1: ULTA GHOOMNA", font_size=32, color=YELLOW, weight=BOLD).to_edge(UP, buff=1.1)
+body = RoundedRectangle(corner_radius=0.2, width=2.4, height=1.5, color=WHITE, fill_color="#e76f51", fill_opacity=0.9)
+mast = Line(body.get_top(), body.get_top() + UP * 0.5, color=GRAY, stroke_width=8)
+blade = Line(LEFT * 2.1, RIGHT * 2.1, color="#2a9d8f", stroke_width=12).move_to(mast.get_top())
+heli = VGroup(body, mast)
+arrow = CurvedArrow(body.get_right() + UP * 0.4, body.get_left() + UP * 0.4, color=RED, angle=PI / 1.4)
+self.play(Write(title), FadeIn(heli), Create(blade), run_time=0.8)
+self.play(Rotate(blade, angle=4 * PI, about_point=blade.get_center(), run_time=2.4), Rotate(heli, angle=-PI / 5, about_point=body.get_center(), run_time=2.4), Create(arrow))
+self.wait(0.6)
+""",
             },
             {
-                "template": "big_counter",
-                "title": "Fix: Dhakkan Seal",
-                "bigStat": "120",
-                "statLabel": "C BOILING POINT",
-                "subtitle": "Rubber Gasket ka kamaal",
-                "voice_text": "Jugaad simple hai: upar tight rubber gasket wala dhakkan laga do. Bhaap bahar nahi nikal payegi toh pressure badhega, aur paani 100 ke bajaye 120 degree par ublega.",
+                "voice_text": "Iska jugaad? Peeche ek lambi poonchh nikalo aur uske kone par chhota pankha laga do. Yeh dibbe ko ulta ghoomne se rokega. Yahi hai Tail Rotor.",
+                "manim_body": """
+title = Text("FIX 1: TAIL ROTOR", font_size=34, color="#2ec4b6", weight=BOLD).to_edge(UP, buff=1.1)
+body = RoundedRectangle(corner_radius=0.2, width=2.2, height=1.4, color=WHITE, fill_color="#2a9d8f", fill_opacity=0.9).shift(LEFT * 0.7)
+tail = Line(body.get_right(), body.get_right() + RIGHT * 2.1, color=WHITE, stroke_width=10)
+rotor = Circle(radius=0.45, color="#f4a261", stroke_width=8).move_to(tail.get_end())
+force = Arrow(rotor.get_center() + DOWN * 0.9, rotor.get_center() + UP * 0.9, color=YELLOW, buff=0)
+self.play(Write(title), FadeIn(body), Create(tail), GrowFromCenter(rotor), run_time=0.9)
+self.play(Create(force), Rotate(rotor, angle=4 * PI, about_point=rotor.get_center(), run_time=2.2))
+self.wait(0.6)
+""",
             },
             {
-                "template": "donut_stat",
-                "title": "Leaking Valve = Seeti!",
-                "bigStat": "70",
-                "statLabel": "TIME SAVED %",
-                "subtitle": "Zyada pressure ho toh blast rokta hai",
-                "voice_text": "Lekin agar bhaap bahar hi na nikli toh cooker fat sakta hai. Isliye upar bhaari weight valve laga diya — pressure limit cross hote hi wo Pee karke extra bhaap nikaal deta hai.",
+                "voice_text": "Ab aage badhne ke liye pankhe ko halka tircha karna padta hai — yeh kaam karti hai Swash Plate. Aur isi balance se helicopter asli machine ban jata hai.",
+                "manim_body": """
+title = Text("FIX 2: SWASH PLATE", font_size=34, color="#f4a261", weight=BOLD).to_edge(UP, buff=1.1)
+p1 = RoundedRectangle(corner_radius=0.1, width=3.2, height=0.35, color=BLUE, fill_color=BLUE, fill_opacity=0.7).shift(DOWN * 0.4)
+p2 = RoundedRectangle(corner_radius=0.1, width=3.2, height=0.35, color=ORANGE, fill_color=ORANGE, fill_opacity=0.7).shift(UP * 0.4)
+shaft = Line(DOWN * 2.0, UP * 1.8, color=GRAY, stroke_width=10)
+self.play(Write(title), Create(shaft), FadeIn(p1), FadeIn(p2), run_time=0.8)
+self.play(Rotate(p2, angle=0.35, about_point=p2.get_center(), run_time=1.2))
+self.play(Rotate(p2, angle=-0.7, about_point=p2.get_center(), run_time=1.4))
+self.wait(0.6)
+""",
             },
             {
-                "template": "bar_chart",
-                "title": "Cooker Ke 5 Security Guards",
-                "subtitle": "Har part ek suraksha kawach",
-                "voice_text": "Gasket, Steam Lock, Whistle Valve aur Safety Plug — sab milkar cooker ko bomb banne se bachaate hain aur aapka time 70 percent tak bachate hain.",
+                "voice_text": "Aur sabse bada dar: engine band ho jaye toh? Cycle ke freewheel ki tarah blades hawa se ghoomti rehti hain aur helicopter firki ki tarah safe utar sakta hai.",
+                "manim_body": """
+title = Text("FREEWHEEL SAFETY", font_size=34, color=GREEN, weight=BOLD).to_edge(UP, buff=1.1)
+gear = Circle(radius=1.1, color=GREEN, stroke_width=10)
+dot = Dot(color=YELLOW, radius=0.14).move_to(gear.get_top())
+group = VGroup(gear, dot)
+up_arrow1 = Arrow(LEFT * 1.8 + DOWN * 1.2, LEFT * 1.8 + UP * 1.0, color="#00f5d4")
+up_arrow2 = Arrow(RIGHT * 1.8 + DOWN * 1.2, RIGHT * 1.8 + UP * 1.0, color="#00f5d4")
+self.play(Write(title), Create(group), Create(up_arrow1), Create(up_arrow2), run_time=0.8)
+self.play(Rotate(group, angle=4 * PI, about_point=ORIGIN, run_time=2.5))
+self.wait(0.6)
+""",
             },
             {
-                "template": "hook_cards",
-                "title": "Agla Jugaad?",
-                "subtitle": "Comment mein machine ka naam likho!",
-                "voice_text": "Ab pata chala cooker seeti kyun maarta hai? Aur yeh sab shuru hua tha kis problem se?",
+                "voice_text": "Ab wahi lakdi ka dibba asli helicopter ban chuka hai. Aur ise banane ke liye humne sabse pehle kya kiya tha?",
+                "manim_body": """
+title = Text("HELICOPTER READY!", font_size=36, color=YELLOW, weight=BOLD).to_edge(UP, buff=1.1)
+circle = Circle(radius=1.4, color="#2ec4b6", stroke_width=10)
+check = Text("LOOP!", font_size=48, color=WHITE, weight=BOLD)
+self.play(Write(title), GrowFromCenter(circle), Write(check), run_time=0.9)
+self.play(circle.animate.scale(1.18), run_time=1.0)
+self.play(circle.animate.scale(0.85), run_time=1.0)
+self.wait(0.5)
+""",
             },
         ],
-        "outro_line": "Ab pata chala cooker seeti kyun maarta hai?",
-    },
+    }
 ]
 
 
@@ -182,7 +149,7 @@ def is_duplicate(new_topic: str, new_machine: str, history: list, threshold: flo
     return False
 
 
-# ---------- OPENROUTER SCRIPT GENERATOR (@learnwithdev.hq style) ----------
+# ---------- OPENROUTER SCRIPT + MANIM CODE GENERATOR ----------
 
 def generate_ai_topic(video_type: str, history: list) -> dict | None:
     api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
@@ -194,35 +161,20 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
     blocked_machines = list({i.get("machine", "") for i in history[-120:] if i.get("machine")})
     blocked_topics = [i.get("topic", "") for i in history[-120:] if i.get("topic")]
 
-    scene_count = 10 if video_type == "long" else 5
-    style_note = (
-        "Follow exact 10-beat engineering build-from-scratch structure: "
-        "1) Basic DIY jugaad & immediate failure, 2) Fix 1 + technical name at end, "
-        "3) Misconception bust + Fix 2, 4) Next problem trap, 5) Cutaway mechanism (Fix 3), "
-        "6) Desi everyday analogy (Fix 4), 7) Power/engine problem (Fix 5), "
-        "8) Emergency failure safety fix (Fix 6), 9) Transformation into real machine, "
-        "10) Seamless loop line linking back to scene 1."
-        if video_type == "long"
-        else "Follow crisp 5-beat loopable Short structure: "
-        "1) Hook + funny failure problem, 2) Simple desi jugaad fix, 3) Hidden trick/analogy, "
-        "4) Quick key comparison/stat, 5) Seamless loop ending line."
-    )
-
+    scene_count = 8 if video_type == "long" else 5
     prompt = (
-        f"Generate 1 UNIQUE, super-engaging Hinglish (Roman script ONLY, ZERO Devanagari) engineering/science explainer "
-        f"about how a real machine or everyday tech works. Tone: energetic friendly dost, short punchy sentences, rhetorical questions ('Ji nahi!', 'Kaise?', 'Iska jugaad?'). "
+        f"Generate 1 UNIQUE Hinglish (Roman script ONLY, ZERO Devanagari) engineering/science explainer video "
+        f"about how a real machine works. Tone: energetic friendly dost, short punchy sentences. "
         f"DO NOT repeat these machines: {blocked_machines}. "
         f"DO NOT repeat these topics: {blocked_topics}. "
-        f"{style_note}\n"
-        f"Return ONLY valid JSON with exact keys:\n"
-        f"category (string), machine (single lowercase noun e.g. 'airplane'), topic (string), "
-        f"hook_title (string), hook_sub (string), stat (string number), stat_label (string), "
-        f"donut_pct (string number 10-100), donut_label (string), donut_sub (string), "
-        f"chart (array of 5 objects with 'label' and numeric 'value' sorted descending), "
-        f"outro_line (string), "
-        f"scenes (array of EXACTLY {scene_count} objects, each with keys: "
-        f"'template' (one of: 'hook_cards', 'big_counter', 'bar_chart', 'donut_stat'), "
-        f"'title', 'subtitle', 'voice_text' (punchy Hinglish narration), and optional 'bigStat'/'statLabel')."
+        f"Return ONLY valid JSON with exact keys: category, machine (single lowercase noun), topic, hook_title, hook_sub, outro_line, "
+        f"and scenes (array of EXACTLY {scene_count} objects).\n"
+        f"Each scene object MUST have:\n"
+        f"1) 'voice_text': punchy 1-2 sentence Hinglish narration (no emojis).\n"
+        f"2) 'manim_body': ONLY the Python lines that go INSIDE `def construct(self):` using Manim Community v0.18 basics "
+        f"(Text, Circle, Square, RoundedRectangle, Line, Arrow, CurvedArrow, Dot, VGroup, Write, Create, FadeIn, FadeOut, GrowFromCenter, Rotate, self.play, self.wait). "
+        f"NO imports, NO class definition, NO external files/SVGs/Tex/MathTex. Keep objects centered inside x in [-2.8,2.8] and y in [-3.5,3.5]. "
+        f"Use dark-theme bright colors (YELLOW, ORANGE, BLUE, GREEN, RED, WHITE)."
     )
 
     url = "https://openrouter.ai/api/v1/chat/completions"
@@ -233,25 +185,21 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
     payload = json.dumps({
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0.8,
+        "temperature": 0.75,
     }).encode("utf-8")
 
     for attempt in range(1, 5):
         req = urlrequest.Request(url, data=payload, headers=headers, method="POST")
         try:
-            with urlrequest.urlopen(req, timeout=45) as resp:
+            with urlrequest.urlopen(req, timeout=55) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
             text = raw["choices"][0]["message"]["content"].strip()
             text = text.replace("```json", "").replace("```", "").strip()
             data = json.loads(text)
 
-            required = {
-                "category", "machine", "topic", "hook_title", "hook_sub",
-                "stat", "stat_label", "donut_pct", "donut_label", "donut_sub",
-                "chart", "scenes", "outro_line",
-            }
-            if required.issubset(data.keys()) and not is_duplicate(data["topic"], data["machine"], history):
-                print(f"OPENROUTER_TOPIC_GENERATED ({video_type}): {data['topic']} [{data['machine']}]")
+            required = {"category", "machine", "topic", "hook_title", "hook_sub", "outro_line", "scenes"}
+            if required.issubset(data.keys()) and len(data["scenes"]) >= 3 and not is_duplicate(data["topic"], data["machine"], history):
+                print(f"OPENROUTER_MANIM_TOPIC ({video_type}): {data['topic']} [{data['machine']}]")
                 return data
             print(f"Duplicate/invalid AI topic on attempt {attempt}, retrying...")
         except Exception as e:
@@ -274,7 +222,68 @@ def pick_topic(video_type: str) -> dict:
     return random.choice(unused)
 
 
-# ---------- TTS WITH AUTO-FALLBACK (EDGE-TTS + GTTS BACKUP) ----------
+# ---------- MANIM ANIMATION RENDERER (WITH AUTO-FALLBACK) ----------
+
+def build_manim_script(manim_body: str, script_path: Path):
+    indented = "\n".join("        " + line for line in manim_body.strip().splitlines())
+    code = f"""from manim import *
+
+config.pixel_width = {WIDTH}
+config.pixel_height = {HEIGHT}
+config.frame_rate = {FPS}
+
+class AutoScene(Scene):
+    def construct(self):
+        self.camera.background_color = "#0d1b2a"
+{indented}
+"""
+    script_path.write_text(code, encoding="utf-8")
+
+
+def render_manim_clip(manim_body: str, title_text: str, out_mp4: Path):
+    script_path = out_mp4.with_suffix(".py")
+    media_dir = TEMP_DIR / f"manim_{out_mp4.stem}"
+    build_manim_script(manim_body, script_path)
+
+    def _run():
+        subprocess.run(
+            [
+                "manim", "-ql",
+                "--resolution", f"{WIDTH},{HEIGHT}",
+                "--fps", str(FPS),
+                "--media_dir", str(media_dir),
+                "-o", out_mp4.name,
+                str(script_path), "AutoScene",
+            ],
+            check=True,
+            timeout=150,
+        )
+
+    try:
+        _run()
+    except Exception as e:
+        print(f"Manim AI code failed ({e}), using safe vector fallback...")
+        safe_title = title_text.replace('"', "").replace("'", "")[:38]
+        fallback_body = f"""
+title = Text("{safe_title}", font_size=30, color=YELLOW, weight=BOLD).to_edge(UP, buff=1.2)
+ring = Circle(radius=1.5, color="#2ec4b6", stroke_width=10)
+inner = Square(side_length=1.2, color=ORANGE, fill_color=ORANGE, fill_opacity=0.6)
+arr1 = Arrow(LEFT * 2.2, LEFT * 1.1, color=WHITE)
+arr2 = Arrow(RIGHT * 2.2, RIGHT * 1.1, color=WHITE)
+self.play(Write(title), Create(ring), FadeIn(inner), Create(arr1), Create(arr2), run_time=0.8)
+self.play(Rotate(inner, angle=2 * PI, run_time=2.5), Rotate(ring, angle=-PI, run_time=2.5))
+self.wait(0.5)
+"""
+        build_manim_script(fallback_body, script_path)
+        _run()
+
+    rendered = list(media_dir.rglob(out_mp4.name))
+    if not rendered:
+        raise RuntimeError(f"Manim output not found for {out_mp4.name}")
+    shutil.copy2(rendered[0], out_mp4)
+
+
+# ---------- TTS + AUDIO CLEAN + SUBTITLES ----------
 
 async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int = 4):
     voices = [voice, "hi-IN-SwaraNeural", "en-IN-NeerjaNeural"]
@@ -289,7 +298,6 @@ async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int
             print(f"TTS retry {attempt}/{retries} ({current_voice}) failed: {e}")
             await asyncio.sleep(3 * attempt)
 
-    # Final fallback: gTTS (agar edge-tts block ho jaye to job fail na ho)
     try:
         from gtts import gTTS
         tts = gTTS(text=text, lang="hi", slow=False)
@@ -301,6 +309,21 @@ async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int
         print(f"gTTS fallback failed: {e}")
 
     raise RuntimeError(f"TTS failed after {retries} attempts for: {text[:40]}")
+
+
+def clean_audio(in_mp3: Path, out_m4a: Path):
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", str(in_mp3),
+            "-af",
+            "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:"
+            "stop_periods=-1:stop_duration=0.12:stop_threshold=-45dB,"
+            "highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=50,"
+            "loudnorm=I=-15:TP=-1.2:LRA=9",
+            "-c:a", "aac", "-b:a", "192k", str(out_m4a),
+        ],
+        check=True,
+    )
 
 
 def get_duration(media_path: Path) -> float:
@@ -316,61 +339,85 @@ def get_duration(media_path: Path) -> float:
     return float(out)
 
 
-def render_scene(props: dict, audio_path: Path, out_clip: Path):
-    dur = get_duration(audio_path)
-    frames = max(60, int(dur * 30) + 6)
-    silent_mp4 = out_clip.with_suffix(".silent.mp4")
-    props_file = REMOTION_DIR / "props.json"
-    props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
+def fmt_ass_time(sec: float) -> str:
+    h = int(sec // 3600)
+    m = int((sec % 3600) // 60)
+    s = sec % 60
+    return f"{h}:{m:02d}:{s:05.2f}"
+
+
+def write_chunked_ass(text: str, total_dur: float, ass_path: Path, words_per_chunk: int = 3):
+    words = text.split()
+    chunks = [" ".join(words[i:i + words_per_chunk]) for i in range(0, len(words), words_per_chunk)] or [text]
+    chunk_dur = total_dur / len(chunks)
+
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {WIDTH}
+PlayResY: {HEIGHT}
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Reels,DejaVu Sans,46,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,5,2,2,40,40,140,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines = [header]
+    t = 0.0
+    for idx, ch in enumerate(chunks):
+        start = fmt_ass_time(t)
+        end = fmt_ass_time(min(total_dur, t + chunk_dur))
+        color_tag = r"{\c&H0038F8FF&}" if idx % 2 == 1 else r"{\c&H00FFFFFF&}"
+        safe_ch = ch.replace("{", "").replace("}", "").upper()
+        lines.append(f"Dialogue: 0,{start},{end},Reels,,0,0,0,,{color_tag}{safe_ch}")
+        t += chunk_dur
+
+    ass_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def mux_scene(manim_mp4: Path, audio_m4a: Path, text: str, out_clip: Path):
+    dur = get_duration(audio_m4a)
+    vid_dur = get_duration(manim_mp4)
+    ass_path = out_clip.with_suffix(".ass")
+    write_chunked_ass(text, dur, ass_path, words_per_chunk=3)
+    ass_escaped = ass_path.resolve().as_posix().replace(":", r"\:")
+
+    # Agar audio video se lamba hai to Manim clip ki speed adjust karo ya last frame hold karo
+    pad_sec = max(0.0, dur - vid_dur + 0.2)
+    vf = f"tpad=stop_mode=clone:stop_duration={pad_sec:.2f},subtitles='{ass_escaped}',format=yuv420p"
 
     subprocess.run(
         [
-            "npx", "remotion", "render", "src/index.js", "ExplainerReel",
-            str(silent_mp4.resolve()),
-            "--props", str(props_file.resolve()),
-            "--frames", f"0-{frames - 1}",
-            "--concurrency=2",
-        ],
-        cwd=str(REMOTION_DIR),
-        check=True,
-    )
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-i", str(silent_mp4), "-i", str(audio_path),
-            "-af", "silenceremove=start_periods=1:start_duration=0.05:start_threshold=-45dB:stop_periods=-1:stop_duration=0.10:stop_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=11",
-            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
-            str(out_clip),
+            "ffmpeg", "-y",
+            "-i", str(manim_mp4),
+            "-i", str(audio_m4a),
+            "-vf", vf,
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+            "-c:a", "aac", "-b:a", "192k",
+            "-shortest", str(out_clip),
         ],
         check=True,
     )
 
 
 def render_video(data: dict, video_type: str) -> Path:
-    theme_idx = random.randint(0, 3)
     voice = "hi-IN-MadhurNeural"
-    rate = "+10%" if video_type == "long" else "+16%"
-    print(f"Rendering [{video_type.upper()}]: {data['topic']} | Theme: {theme_idx} | Voice: {voice} | Rate: {rate}")
+    rate = "+10%" if video_type == "long" else "+15%"
+    print(f"Rendering MANIM [{video_type.upper()}]: {data['topic']} | Voice: {voice} | Rate: {rate}")
 
     clips = []
     for i, sc in enumerate(data["scenes"], start=1):
-        mp3_p = TEMP_DIR / f"sc_{i}.mp3"
-        clip_p = TEMP_DIR / f"sc_{i}.mp4"
-        asyncio.run(make_tts(sc["voice_text"], voice, rate, mp3_p))
+        raw_mp3 = TEMP_DIR / f"sc_{i}_raw.mp3"
+        clean_m4a = TEMP_DIR / f"sc_{i}.m4a"
+        manim_mp4 = TEMP_DIR / f"sc_{i}_manim.mp4"
+        final_clip = TEMP_DIR / f"sc_{i}.mp4"
 
-        props = {
-            "badge": "TECH JUGAAD" if video_type == "long" else "GK EXPRESS",
-            "category": data["category"],
-            "title": sc.get("title", data["topic"]),
-            "subtitle": sc.get("subtitle", ""),
-            "caption": sc["voice_text"],
-            "template": sc.get("template", "hook_cards"),
-            "bigStat": str(sc.get("bigStat", data["stat"])),
-            "statLabel": sc.get("statLabel", data["stat_label"]),
-            "chartItems": data.get("chart", []),
-            "themeIndex": theme_idx,
-        }
-        render_scene(props, mp3_p, clip_p)
-        clips.append(clip_p)
+        asyncio.run(make_tts(sc["voice_text"], voice, rate, raw_mp3))
+        clean_audio(raw_mp3, clean_m4a)
+        render_manim_clip(sc["manim_body"], data["topic"], manim_mp4)
+        mux_scene(manim_mp4, clean_m4a, sc["voice_text"], final_clip)
+        clips.append(final_clip)
         time.sleep(1)
 
     concat_file = TEMP_DIR / "concat.txt"
@@ -383,7 +430,7 @@ def render_video(data: dict, video_type: str) -> Path:
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file), "-c", "copy", str(out_mp4)],
         check=True,
     )
-    print(f"FINAL_VIDEO_READY: {out_mp4}")
+    print(f"FINAL_MANIM_VIDEO_READY: {out_mp4}")
     return out_mp4
 
 
@@ -406,19 +453,19 @@ def upload_to_youtube(video_path: Path, data: dict, video_type: str) -> str:
     youtube = build("youtube", "v3", credentials=creds)
 
     if video_type == "short":
-        title = f"{data['topic']} #shorts #science #engineering"[:95]
-        tags = ["shorts", "engineering", "how it works", "hindi science", "gk express"]
+        title = f"{data['topic']} #shorts #animation #engineering"[:95]
+        tags = ["shorts", "animation", "manim", "engineering", "how it works", "hindi science"]
         url_prefix = "https://youtube.com/shorts/"
     else:
-        title = f"{data['topic']} | Zero Se Samjho (Full Explainer)"[:95]
-        tags = ["engineering explainer", "how things work hindi", "science", "technology"]
+        title = f"{data['topic']} | Animation Se Zero Se Samjho"[:95]
+        tags = ["engineering explainer", "animation", "how things work hindi", "science"]
         url_prefix = "https://youtu.be/"
 
     description = (
         f"{data['hook_title']}\n"
         f"{data['hook_sub']}\n\n"
         f"{data['outro_line']}\n\n"
-        f"#shorts #engineering #science #howitworks #india"
+        f"#shorts #animation #engineering #science #howitworks #india"
     )
     body = {
         "snippet": {
@@ -471,7 +518,7 @@ def main():
     save_used_topic(data["topic"], data["machine"], args.type)
 
     link = f"https://youtube.com/shorts/{vid_id}" if args.type == "short" else f"https://youtu.be/{vid_id}"
-    send_telegram(f"New {args.type.upper()} Uploaded!\nTopic: {data['topic']}\n{link}")
+    send_telegram(f"New MANIM {args.type.upper()} Uploaded!\nTopic: {data['topic']}\n{link}")
     cleanup()
 
 

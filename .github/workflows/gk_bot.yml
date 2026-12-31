@@ -1,4 +1,4 @@
-name: YouTube 24x7 Explainer Bot
+name: YouTube 24x7 Manim Explainer Bot
 
 on:
   schedule:
@@ -27,16 +27,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Setup Node.js (for Remotion)
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install FFmpeg & Dependencies
+      - name: Install FFmpeg, Manim & Python Dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libcairo2-dev libpango1.0-dev pkg-config python3-dev
           pip install -r requirements.txt
-          cd remotion_app && npm install && cd ..
+          pip install -U manim edge-tts gTTS
 
       - name: Decide format (Short vs Long)
         id: format
@@ -47,7 +42,7 @@ jobs:
             echo "TYPE=short" >> $GITHUB_OUTPUT
           fi
 
-      - name: Run Bot
+      - name: Run Manim Bot
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
