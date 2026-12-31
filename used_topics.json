@@ -1,15 +1,8 @@
 [
   {
-    "hash": "78163f4b81f1",
-    "machine": "pressure_cooker",
-    "topic": "Pressure Cooker Kaise Kaam Karta Hai",
-    "type": "short",
-    "date": "2026-12-31"
-  },
-  {
-    "hash": "2f3f52714420",
-    "machine": "helicopter",
-    "topic": "Helicopter Kaise Udta Hai",
+    "hash": "24213678bebf",
+    "machine": "jet_engine",
+    "topic": "Jet Engine Kaise Kaam Karta Hai",
     "type": "short",
     "date": "2026-12-31"
   }
