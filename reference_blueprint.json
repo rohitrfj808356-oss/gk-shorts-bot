@@ -1,0 +1,63 @@
+{
+  "style_name": "Build-From-Scratch 3D Engineering Explainer (10-Beat Loop)",
+  "target_duration_sec": 130,
+  "scene_count": 10,
+  "rules": [
+    "Every run MUST pick a completely NEW real-world machine not in used_topics.json.",
+    "Use punchy conversational Hinglish (Roman script ONLY, zero Devanagari) with everyday desi analogies.",
+    "Reveal the technical name at the END of each fix beat (e.g., '...Yahi hai Compressor').",
+    "Last scene must seamlessly loop back to Scene 1's opening premise."
+  ],
+  "scenes": [
+    {
+      "beat": "1. Basic DIY Jugaad & Failure",
+      "duration_sec": 10,
+      "visual_template": "add_cutaway_casing + single simple add_blade_ring + slow cyan add_airflow_arrow showing weak result"
+    },
+    {
+      "beat": "2. Naive Fix & New Trap",
+      "duration_sec": 12,
+      "visual_template": "add_cutaway_casing + expanding orange/red UV sphere + arrows escaping both front and back ends"
+    },
+    {
+      "beat": "3. Fix 1 — Multi-Stage Core (Name at end)",
+      "duration_sec": 10,
+      "visual_template": "add_cutaway_casing + 3 progressively smaller add_blade_ring spinning alternating directions + cyan intake arrows"
+    },
+    {
+      "beat": "4. Speed/Pressure Trap",
+      "duration_sec": 8,
+      "visual_template": "add_cutaway_casing + fast yellow/orange add_airflow_arrow blowing past a shrinking orange sphere"
+    },
+    {
+      "beat": "5. Fix 2 — Control Chamber (Name at end)",
+      "duration_sec": 12,
+      "visual_template": "add_cutaway_casing + glowing copper/gold inner ring + pulsing orange combustion sphere inside"
+    },
+    {
+      "beat": "6. Fix 3 — Power Transfer (Name at end)",
+      "duration_sec": 12,
+      "visual_template": "add_cutaway_casing + rear spinning add_blade_ring (turbine) connected visually to front core"
+    },
+    {
+      "beat": "7. Self-Sustaining Loop + Starter",
+      "duration_sec": 14,
+      "visual_template": "add_cutaway_casing + front and rear add_blade_ring spinning smoothly + glowing yellow center arrow showing closed loop"
+    },
+    {
+      "beat": "8. Extreme Limit & Safety Fix",
+      "duration_sec": 18,
+      "visual_template": "add_cutaway_casing + bright red heat sphere + contrasting cool cyan add_airflow_arrow protecting metal rings"
+    },
+    {
+      "beat": "9. Output / Desi Analogy (Thrust/Result)",
+      "duration_sec": 10,
+      "visual_template": "add_cutaway_casing + tapered rear cone + high-speed orange exhaust add_airflow_arrow moving outward"
+    },
+    {
+      "beat": "10. Efficiency Upgrade & Seamless Loop",
+      "duration_sec": 24,
+      "visual_template": "add_cutaway_casing + large front teal add_blade_ring + rear gold add_blade_ring opposite spin + bypass cyan arrows"
+    }
+  ]
+}
