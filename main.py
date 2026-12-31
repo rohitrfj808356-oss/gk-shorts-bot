@@ -138,7 +138,7 @@ def is_duplicate(new_topic: str, new_machine: str, history: list, threshold: flo
 # ---------- OPENROUTER LIVE :FREE MODEL DISCOVERY + SCRIPT/BPY GENERATOR ----------
 
 def get_live_free_models(api_key: str) -> list[str]:
-    """OpenRouter se currently active :free models fetch karta hai (zero 404/402)."""
+    """OpenRouter se currently active :free models fetch karta hai."""
     req = urlrequest.Request(
         "https://openrouter.ai/api/v1/models",
         headers={"Authorization": f"Bearer {api_key}"},
@@ -189,7 +189,7 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
         f"   - `add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(r,g,b,1))` for moving air/fuel/force arrows\n"
         f"   - `make_mat(name, (r,g,b,1))` for extra primitive materials\n"
         f"   Combine 2-4 helpers with glowing accent primitives (orange/red heat spheres, cyan cool air arrows, gold metallic rings). "
-        f"Keyframe from frame 1 to `TOTAL_FRAMES` (already defined). NO imports, NO camera/render setup, NO external files."
+        f"Keyframe from frame 1 to `TOTAL_FRAMES` (already defined). NO imports, NO camera/render setup, NO image_settings/file_format lines, NO external files."
     )
 
     url = "https://openrouter.ai/api/v1/chat/completions"
@@ -236,9 +236,10 @@ def pick_topic(video_type: str) -> dict:
     return random.choice(unused)
 
 
-# ---------- HIGH-DETAIL HEADLESS BLENDER RENDERER ----------
+# ---------- HIGH-DETAIL HEADLESS BLENDER RENDERER (PNG SEQUENCE + FFMPEG) ----------
 
-def build_blender_script(blender_body: str, total_frames: int, out_mp4: Path, script_path: Path):
+def build_blender_script(blender_body: str, total_frames: int, frames_dir: Path, script_path: Path):
+    frame_pattern = (frames_dir / "frame_").resolve().as_posix()
     code = f"""import bpy
 import math
 
@@ -266,11 +267,12 @@ scene.render.resolution_x = {WIDTH}
 scene.render.resolution_y = {HEIGHT}
 scene.render.resolution_percentage = 100
 scene.render.fps = {FPS}
-scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.ffmpeg.format = 'MPEG4'
-scene.render.ffmpeg.codec = 'H264'
-scene.render.use_file_extension = False
-scene.render.filepath = r"{out_mp4.resolve().as_posix()}"
+
+# Version-proof PNG sequence output (no FFMPEG enum error)
+scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.color_mode = 'RGB'
+scene.render.use_file_extension = True
+scene.render.filepath = r"{frame_pattern}"
 
 world = bpy.data.worlds.new("World")
 scene.world = world
@@ -355,8 +357,12 @@ bpy.ops.render.render(animation=True)
 
 def render_blender_clip(blender_body: str, total_frames: int, out_mp4: Path):
     script_path = out_mp4.with_suffix(".py")
-    out_mp4.parent.mkdir(parents=True, exist_ok=True)
-    build_blender_script(blender_body, total_frames, out_mp4, script_path)
+    frames_dir = out_mp4.parent / f"frames_{out_mp4.stem}"
+    if frames_dir.exists():
+        shutil.rmtree(frames_dir, ignore_errors=True)
+    frames_dir.mkdir(parents=True, exist_ok=True)
+
+    build_blender_script(blender_body, total_frames, frames_dir, script_path)
 
     def _run():
         cmd = [
@@ -369,9 +375,9 @@ def render_blender_clip(blender_body: str, total_frames: int, out_mp4: Path):
 
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
         if res.stdout:
-            print("BLENDER_STDOUT_TAIL:", res.stdout[-1200:])
+            print("BLENDER_STDOUT_TAIL:", res.stdout[-800:])
         if res.stderr:
-            print("BLENDER_STDERR_TAIL:", res.stderr[-1200:])
+            print("BLENDER_STDERR_TAIL:", res.stderr[-800:])
         if res.returncode != 0:
             raise RuntimeError(f"Blender failed with exit code {res.returncode}")
 
@@ -379,22 +385,36 @@ def render_blender_clip(blender_body: str, total_frames: int, out_mp4: Path):
         _run()
     except Exception as e:
         print(f"Blender AI code failed ({e}), using high-detail 3D fallback...")
+        shutil.rmtree(frames_dir, ignore_errors=True)
+        frames_dir.mkdir(parents=True, exist_ok=True)
         safe_body = """
 add_cutaway_casing(radius=1.55, depth=3.2, color=(0.20, 0.30, 0.42, 1.0))
 add_blade_ring("FallbackFront", radius=1.22, blades=16, y_pos=-0.9, color=(0.12, 0.85, 0.78, 1.0), spin_turns=2)
 add_blade_ring("FallbackRear", radius=1.05, blades=14, y_pos=0.9, color=(0.98, 0.58, 0.12, 1.0), spin_turns=-2)
 add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(1.0, 0.82, 0.15, 1.0))
 """
-        build_blender_script(safe_body, total_frames, out_mp4, script_path)
+        build_blender_script(safe_body, total_frames, frames_dir, script_path)
         _run()
 
-    if not out_mp4.exists():
-        matches = sorted(out_mp4.parent.glob(f"{out_mp4.stem}*.mp4"))
-        if matches:
-            shutil.move(str(matches[0]), str(out_mp4))
-    if not out_mp4.exists():
-        print("TEMP_DIR_FILES:", list(out_mp4.parent.glob("*")))
-        raise FileNotFoundError(f"Blender output still missing: {out_mp4}")
+    png_files = sorted(frames_dir.glob("frame_*.png"))
+    if not png_files:
+        print("FRAMES_DIR_CONTENTS:", list(frames_dir.glob("*")))
+        raise FileNotFoundError(f"No PNG frames rendered in {frames_dir}")
+
+    # Stitch PNG sequence into MP4 using FFmpeg
+    subprocess.run(
+        [
+            "ffmpeg", "-y",
+            "-framerate", str(FPS),
+            "-start_number", "1",
+            "-i", str(frames_dir / "frame_%04d.png"),
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+            "-pix_fmt", "yuv420p",
+            str(out_mp4),
+        ],
+        check=True,
+    )
+    shutil.rmtree(frames_dir, ignore_errors=True)
 
 
 # ---------- TTS + WORD-BY-WORD YELLOW KARAOKE CAPTIONS ----------
