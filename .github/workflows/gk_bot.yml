@@ -27,9 +27,9 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Blender, FFmpeg & Dependencies
+      - name: Install Blender, FFmpeg, Xvfb & Dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y blender ffmpeg fonts-dejavu-core
+          sudo apt-get update && sudo apt-get install -y blender ffmpeg xvfb fonts-dejavu-core
           pip install -r requirements.txt
           pip install -U edge-tts gTTS
 

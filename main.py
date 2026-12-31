@@ -135,7 +135,28 @@ def is_duplicate(new_topic: str, new_machine: str, history: list, threshold: flo
     return False
 
 
-# ---------- OPENROUTER SCRIPT + HIGH-DETAIL BLENDER CODE GENERATOR ----------
+# ---------- OPENROUTER LIVE :FREE MODEL DISCOVERY + SCRIPT/BPY GENERATOR ----------
+
+def get_live_free_models(api_key: str) -> list[str]:
+    """OpenRouter se currently active :free models fetch karta hai (zero 404/402)."""
+    req = urlrequest.Request(
+        "https://openrouter.ai/api/v1/models",
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    try:
+        with urlrequest.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8")).get("data", [])
+        free_ids = [
+            m["id"] for m in data
+            if isinstance(m.get("id"), str) and m["id"].endswith(":free")
+        ]
+        preferred = [m for m in free_ids if any(k in m.lower() for k in ("gemini", "llama", "qwen", "deepseek", "mistral"))]
+        others = [m for m in free_ids if m not in preferred]
+        return (preferred + others)[:5]
+    except Exception as e:
+        print(f"Could not fetch live free models: {e}")
+        return []
+
 
 def generate_ai_topic(video_type: str, history: list) -> dict | None:
     api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
@@ -143,13 +164,11 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
         print("OPENROUTER_API_KEY missing, using built-in 3D fallback.")
         return None
 
-    models = [
-        os.getenv("OPENROUTER_MODEL", "").strip(),
-        "google/gemini-2.0-flash-exp:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "openrouter/auto",
-    ]
-    models = [m for m in models if m]
+    env_model = os.getenv("OPENROUTER_MODEL", "").strip()
+    models = ([env_model] if env_model else []) + get_live_free_models(api_key)
+    if not models:
+        print("No live free OpenRouter models found, using built-in 3D fallback.")
+        return None
 
     blocked_machines = list({i.get("machine", "") for i in history[-120:] if i.get("machine")})
     blocked_topics = [i.get("topic", "") for i in history[-120:] if i.get("topic")]
@@ -340,13 +359,21 @@ def render_blender_clip(blender_body: str, total_frames: int, out_mp4: Path):
     build_blender_script(blender_body, total_frames, out_mp4, script_path)
 
     def _run():
-        res = subprocess.run(
-            ["blender", "--background", "--python", str(script_path)],
-            capture_output=True, text=True, timeout=240,
-        )
+        cmd = [
+            "blender", "--background",
+            "--python-exit-code", "1",
+            "--python", str(script_path),
+        ]
+        if shutil.which("xvfb-run"):
+            cmd = ["xvfb-run", "-a"] + cmd
+
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+        if res.stdout:
+            print("BLENDER_STDOUT_TAIL:", res.stdout[-1200:])
+        if res.stderr:
+            print("BLENDER_STDERR_TAIL:", res.stderr[-1200:])
         if res.returncode != 0:
-            print("BLENDER_STDERR:", res.stderr[-1000:])
-            raise RuntimeError(f"Blender failed with code {res.returncode}")
+            raise RuntimeError(f"Blender failed with exit code {res.returncode}")
 
     try:
         _run()
