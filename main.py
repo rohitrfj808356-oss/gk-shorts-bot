@@ -345,6 +345,11 @@ add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(1.0, 0.8
         build_blender_script(safe_body, total_frames, out_mp4, script_path)
         _run()
 
+    if not out_mp4.exists():
+        matches = list(out_mp4.parent.glob(f"{out_mp4.stem}*.mp4"))
+        if matches:
+            shutil.move(str(matches[0]), str(out_mp4))
+
 
 # ---------- TTS + WORD-BY-WORD YELLOW KARAOKE CAPTIONS ----------
 
@@ -447,13 +452,12 @@ def mux_scene(blender_mp4: Path, audio_m4a: Path, text: str, out_clip: Path):
     dur = get_duration(audio_m4a)
     ass_path = out_clip.with_suffix(".ass")
     write_karaoke_ass(text, dur, ass_path)
-    ass_escaped = ass_path.resolve().as_posix().replace(":", r"\:")
+    ass_rel = ass_path.as_posix()
     fade_out_st = max(0.1, dur - 0.2)
 
     vf = (
-        f"drawbox=x=0:y=0:w='iw*(t/{dur:.2f})':h=10:color=#00f5d4@0.95:t=fill,"
         f"fade=t=in:st=0:d=0.18,fade=t=out:st={fade_out_st:.2f}:d=0.20,"
-        f"subtitles='{ass_escaped}',"
+        f"ass={ass_rel},"
         f"format=yuv420p"
     )
     subprocess.run(
