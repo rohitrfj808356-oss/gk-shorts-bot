@@ -1,4 +1,4 @@
-name: YouTube 24x7 Manim Explainer Bot
+name: YouTube 24x7 Blender 3D Bot
 
 on:
   schedule:
@@ -27,11 +27,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install FFmpeg, Manim & Python Dependencies
+      - name: Install Blender, FFmpeg & Dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libcairo2-dev libpango1.0-dev pkg-config python3-dev
+          sudo apt-get update && sudo apt-get install -y blender ffmpeg fonts-dejavu-core
           pip install -r requirements.txt
-          pip install -U manim edge-tts gTTS
+          pip install -U edge-tts gTTS
 
       - name: Decide format (Short vs Long)
         id: format
@@ -42,7 +42,7 @@ jobs:
             echo "TYPE=short" >> $GITHUB_OUTPUT
           fi
 
-      - name: Run Manim Bot
+      - name: Run Blender 3D Bot
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}

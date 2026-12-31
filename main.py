@@ -20,82 +20,68 @@ TEMP_DIR.mkdir(exist_ok=True)
 
 WIDTH = 720
 HEIGHT = 1280
-FPS = 30
+FPS = 24
 
-# Fallback pool (jab OpenRouter down ho ya key missing ho)
+# Built-in high-detail 3D fallback topic (agar OpenRouter down ho ya key missing ho)
 TOPICS = [
     {
-        "category": "ENGINEERING EXPLAINER",
-        "machine": "helicopter",
-        "topic": "Helicopter Kaise Udta Hai",
-        "hook_title": "Ek Dibbe Pe Bada Pankha!",
-        "hook_sub": "Seedha pankha lagao to dibba ulta ghoomne lagega!",
-        "outro_line": "Aur ise banane ke liye humne sabse pehle kya kiya tha?",
+        "category": "3D ENGINEERING",
+        "machine": "jet_engine",
+        "topic": "Jet Engine Kaise Kaam Karta Hai",
+        "hook_title": "Aag Aur Hawa Se Rocket Speed!",
+        "hook_sub": "Suck, Squeeze, Bang, Blow!",
+        "outro_line": "Aur iska poora secret sirf 4 steps mein tha!",
         "scenes": [
             {
-                "voice_text": "Ek dibbe ke upar bada pankha laga do. Lo bhai, helicopter taiyaar! Lekin jaise hi pankha ghoomega, dibba ulti taraf ghoomne lagega aur tum lattu ban jaoge.",
-                "manim_body": """
-title = Text("PROBLEM 1: ULTA GHOOMNA", font_size=32, color=YELLOW, weight=BOLD).to_edge(UP, buff=1.1)
-body = RoundedRectangle(corner_radius=0.2, width=2.4, height=1.5, color=WHITE, fill_color="#e76f51", fill_opacity=0.9)
-mast = Line(body.get_top(), body.get_top() + UP * 0.5, color=GRAY, stroke_width=8)
-blade = Line(LEFT * 2.1, RIGHT * 2.1, color="#2a9d8f", stroke_width=12).move_to(mast.get_top())
-heli = VGroup(body, mast)
-arrow = CurvedArrow(body.get_right() + UP * 0.4, body.get_left() + UP * 0.4, color=RED, angle=PI / 1.4)
-self.play(Write(title), FadeIn(heli), Create(blade), run_time=0.8)
-self.play(Rotate(blade, angle=4 * PI, about_point=blade.get_center(), run_time=2.4), Rotate(heli, angle=-PI / 5, about_point=body.get_center(), run_time=2.4), Create(arrow))
-self.wait(0.6)
+                "voice_text": "Jet engine ke saamne bada pankha laga hota hai jo tez hawa andar kheenchta hai. Yahi hai step one: Suck.",
+                "blender_body": """
+add_cutaway_casing(radius=1.55, depth=3.2, color=(0.20, 0.28, 0.40, 1.0))
+add_blade_ring("FrontFan", radius=1.25, blades=16, y_pos=-1.2, color=(0.95, 0.65, 0.15, 1.0), spin_turns=2)
+add_airflow_arrow(start_y=-2.8, end_y=-0.6, x_pos=0.0, z_pos=0.25, color=(0.15, 0.85, 1.0, 1.0))
+add_airflow_arrow(start_y=-2.6, end_y=-0.4, x_pos=0.5, z_pos=-0.25, color=(0.15, 0.85, 1.0, 1.0))
 """,
             },
             {
-                "voice_text": "Iska jugaad? Peeche ek lambi poonchh nikalo aur uske kone par chhota pankha laga do. Yeh dibbe ko ulta ghoomne se rokega. Yahi hai Tail Rotor.",
-                "manim_body": """
-title = Text("FIX 1: TAIL ROTOR", font_size=34, color="#2ec4b6", weight=BOLD).to_edge(UP, buff=1.1)
-body = RoundedRectangle(corner_radius=0.2, width=2.2, height=1.4, color=WHITE, fill_color="#2a9d8f", fill_opacity=0.9).shift(LEFT * 0.7)
-tail = Line(body.get_right(), body.get_right() + RIGHT * 2.1, color=WHITE, stroke_width=10)
-rotor = Circle(radius=0.45, color="#f4a261", stroke_width=8).move_to(tail.get_end())
-force = Arrow(rotor.get_center() + DOWN * 0.9, rotor.get_center() + UP * 0.9, color=YELLOW, buff=0)
-self.play(Write(title), FadeIn(body), Create(tail), GrowFromCenter(rotor), run_time=0.9)
-self.play(Create(force), Rotate(rotor, angle=4 * PI, about_point=rotor.get_center(), run_time=2.2))
-self.wait(0.6)
+                "voice_text": "Phir yeh hawa chhote blades ke beech dabti jaati hai jisse pressure aur garmi dono badh jaate hain. Ise kehte hain Squeeze.",
+                "blender_body": """
+add_cutaway_casing(radius=1.50, depth=3.4, color=(0.22, 0.30, 0.42, 1.0))
+add_blade_ring("Comp1", radius=1.18, blades=14, y_pos=-0.9, color=(0.95, 0.58, 0.12, 1.0), spin_turns=2)
+add_blade_ring("Comp2", radius=1.02, blades=14, y_pos=0.0, color=(0.98, 0.48, 0.10, 1.0), spin_turns=-2)
+add_blade_ring("Comp3", radius=0.86, blades=14, y_pos=0.9, color=(1.0, 0.38, 0.08, 1.0), spin_turns=3)
 """,
             },
             {
-                "voice_text": "Ab aage badhne ke liye pankhe ko halka tircha karna padta hai — yeh kaam karti hai Swash Plate. Aur isi balance se helicopter asli machine ban jata hai.",
-                "manim_body": """
-title = Text("FIX 2: SWASH PLATE", font_size=34, color="#f4a261", weight=BOLD).to_edge(UP, buff=1.1)
-p1 = RoundedRectangle(corner_radius=0.1, width=3.2, height=0.35, color=BLUE, fill_color=BLUE, fill_opacity=0.7).shift(DOWN * 0.4)
-p2 = RoundedRectangle(corner_radius=0.1, width=3.2, height=0.35, color=ORANGE, fill_color=ORANGE, fill_opacity=0.7).shift(UP * 0.4)
-shaft = Line(DOWN * 2.0, UP * 1.8, color=GRAY, stroke_width=10)
-self.play(Write(title), Create(shaft), FadeIn(p1), FadeIn(p2), run_time=0.8)
-self.play(Rotate(p2, angle=0.35, about_point=p2.get_center(), run_time=1.2))
-self.play(Rotate(p2, angle=-0.7, about_point=p2.get_center(), run_time=1.4))
-self.wait(0.6)
+                "voice_text": "Us garam hawa mein fuel daal kar chingaari lagai jaati hai, aur hota hai zabardast dhamaka: Bang!",
+                "blender_body": """
+add_cutaway_casing(radius=1.55, depth=3.2, color=(0.18, 0.22, 0.32, 1.0))
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.85, location=(0, 0, 0))
+flame = bpy.context.active_object
+flame.data.materials.append(make_mat("Flame", (1.0, 0.28, 0.05, 1.0)))
+flame.scale = (0.65, 0.8, 0.65)
+flame.keyframe_insert(data_path="scale", frame=1)
+flame.scale = (1.25, 1.6, 1.25)
+flame.keyframe_insert(data_path="scale", frame=int(TOTAL_FRAMES * 0.5))
+flame.scale = (0.9, 1.1, 0.9)
+flame.keyframe_insert(data_path="scale", frame=TOTAL_FRAMES)
+add_airflow_arrow(start_y=-2.0, end_y=2.2, x_pos=0.0, z_pos=0.0, color=(1.0, 0.78, 0.12, 1.0))
 """,
             },
             {
-                "voice_text": "Aur sabse bada dar: engine band ho jaye toh? Cycle ke freewheel ki tarah blades hawa se ghoomti rehti hain aur helicopter firki ki tarah safe utar sakta hai.",
-                "manim_body": """
-title = Text("FREEWHEEL SAFETY", font_size=34, color=GREEN, weight=BOLD).to_edge(UP, buff=1.1)
-gear = Circle(radius=1.1, color=GREEN, stroke_width=10)
-dot = Dot(color=YELLOW, radius=0.14).move_to(gear.get_top())
-group = VGroup(gear, dot)
-up_arrow1 = Arrow(LEFT * 1.8 + DOWN * 1.2, LEFT * 1.8 + UP * 1.0, color="#00f5d4")
-up_arrow2 = Arrow(RIGHT * 1.8 + DOWN * 1.2, RIGHT * 1.8 + UP * 1.0, color="#00f5d4")
-self.play(Write(title), Create(group), Create(up_arrow1), Create(up_arrow2), run_time=0.8)
-self.play(Rotate(group, angle=4 * PI, about_point=ORIGIN, run_time=2.5))
-self.wait(0.6)
+                "voice_text": "Aakhir mein garam gas peeche se rocket ki tarah nikalti hai aur plane ko aage dhakelti hai. Yahi hai Blow!",
+                "blender_body": """
+add_cutaway_casing(radius=1.55, depth=3.2, color=(0.20, 0.28, 0.40, 1.0))
+add_blade_ring("Turbine", radius=1.15, blades=16, y_pos=0.9, color=(0.98, 0.40, 0.12, 1.0), spin_turns=3)
+add_airflow_arrow(start_y=-0.2, end_y=2.8, x_pos=0.0, z_pos=0.15, color=(1.0, 0.35, 0.10, 1.0))
+add_airflow_arrow(start_y=-0.4, end_y=2.6, x_pos=-0.4, z_pos=-0.15, color=(1.0, 0.65, 0.10, 1.0))
 """,
             },
             {
-                "voice_text": "Ab wahi lakdi ka dibba asli helicopter ban chuka hai. Aur ise banane ke liye humne sabse pehle kya kiya tha?",
-                "manim_body": """
-title = Text("HELICOPTER READY!", font_size=36, color=YELLOW, weight=BOLD).to_edge(UP, buff=1.1)
-circle = Circle(radius=1.4, color="#2ec4b6", stroke_width=10)
-check = Text("LOOP!", font_size=48, color=WHITE, weight=BOLD)
-self.play(Write(title), GrowFromCenter(circle), Write(check), run_time=0.9)
-self.play(circle.animate.scale(1.18), run_time=1.0)
-self.play(circle.animate.scale(0.85), run_time=1.0)
-self.wait(0.5)
+                "voice_text": "Toh ab jab bhi plane udte dekho, bas 4 shabd yaad rakhna: Suck, Squeeze, Bang, Blow!",
+                "blender_body": """
+add_cutaway_casing(radius=1.55, depth=3.4, color=(0.20, 0.30, 0.45, 1.0))
+add_blade_ring("Front", radius=1.22, blades=16, y_pos=-1.1, color=(0.15, 0.85, 0.85, 1.0), spin_turns=2)
+add_blade_ring("Rear", radius=1.05, blades=14, y_pos=1.1, color=(0.95, 0.75, 0.12, 1.0), spin_turns=-2)
+add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(0.15, 0.95, 0.75, 1.0))
 """,
             },
         ],
@@ -149,12 +135,12 @@ def is_duplicate(new_topic: str, new_machine: str, history: list, threshold: flo
     return False
 
 
-# ---------- OPENROUTER SCRIPT + MANIM CODE GENERATOR ----------
+# ---------- OPENROUTER SCRIPT + HIGH-DETAIL BLENDER CODE GENERATOR ----------
 
 def generate_ai_topic(video_type: str, history: list) -> dict | None:
     api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not api_key:
-        print("OPENROUTER_API_KEY missing, using built-in pool.")
+        print("OPENROUTER_API_KEY missing, using built-in 3D fallback.")
         return None
 
     model = os.getenv("OPENROUTER_MODEL", "google/gemini-2.0-flash-001").strip()
@@ -163,7 +149,7 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
 
     scene_count = 8 if video_type == "long" else 5
     prompt = (
-        f"Generate 1 UNIQUE Hinglish (Roman script ONLY, ZERO Devanagari) engineering/science explainer video "
+        f"Generate 1 UNIQUE Hinglish (Roman script ONLY, ZERO Devanagari) 3D engineering explainer video "
         f"about how a real machine works. Tone: energetic friendly dost, short punchy sentences. "
         f"DO NOT repeat these machines: {blocked_machines}. "
         f"DO NOT repeat these topics: {blocked_topics}. "
@@ -171,10 +157,13 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
         f"and scenes (array of EXACTLY {scene_count} objects).\n"
         f"Each scene object MUST have:\n"
         f"1) 'voice_text': punchy 1-2 sentence Hinglish narration (no emojis).\n"
-        f"2) 'manim_body': ONLY the Python lines that go INSIDE `def construct(self):` using Manim Community v0.18 basics "
-        f"(Text, Circle, Square, RoundedRectangle, Line, Arrow, CurvedArrow, Dot, VGroup, Write, Create, FadeIn, FadeOut, GrowFromCenter, Rotate, self.play, self.wait). "
-        f"NO imports, NO class definition, NO external files/SVGs/Tex/MathTex. Keep objects centered inside x in [-2.8,2.8] and y in [-3.5,3.5]. "
-        f"Use dark-theme bright colors (YELLOW, ORANGE, BLUE, GREEN, RED, WHITE)."
+        f"2) 'blender_body': valid Blender Python (`bpy`) code creating a HIGH-DETAIL 3D cutaway engineering scene. ALWAYS use the pre-defined helpers:\n"
+        f"   - `add_cutaway_casing(radius=1.55, depth=3.2, color=(r,g,b,1))` for outer cutaway housing\n"
+        f"   - `add_blade_ring(name, radius=1.2, blades=14, y_pos=0.0, color=(r,g,b,1), spin_turns=2)` for spinning rotors/turbines/gears\n"
+        f"   - `add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(r,g,b,1))` for moving air/fuel/force arrows\n"
+        f"   - `make_mat(name, (r,g,b,1))` for extra primitive materials\n"
+        f"   Combine 2-4 helpers with glowing accent primitives (orange/red heat spheres, cyan cool air arrows, gold metallic rings). "
+        f"Keyframe from frame 1 to `TOTAL_FRAMES` (already defined). NO imports, NO camera/render setup, NO external files."
     )
 
     url = "https://openrouter.ai/api/v1/chat/completions"
@@ -199,9 +188,8 @@ def generate_ai_topic(video_type: str, history: list) -> dict | None:
 
             required = {"category", "machine", "topic", "hook_title", "hook_sub", "outro_line", "scenes"}
             if required.issubset(data.keys()) and len(data["scenes"]) >= 3 and not is_duplicate(data["topic"], data["machine"], history):
-                print(f"OPENROUTER_MANIM_TOPIC ({video_type}): {data['topic']} [{data['machine']}]")
+                print(f"OPENROUTER_BLENDER_TOPIC ({video_type}): {data['topic']} [{data['machine']}]")
                 return data
-            print(f"Duplicate/invalid AI topic on attempt {attempt}, retrying...")
         except Exception as e:
             print(f"OpenRouter attempt {attempt} failed: {e}")
             time.sleep(2)
@@ -214,7 +202,6 @@ def pick_topic(video_type: str) -> dict:
     ai_topic = generate_ai_topic(video_type, history)
     if ai_topic:
         return ai_topic
-
     unused = [t for t in TOPICS if not is_duplicate(t["topic"], t["machine"], history)]
     if not unused:
         HISTORY_FILE.write_text("[]", encoding="utf-8")
@@ -222,68 +209,144 @@ def pick_topic(video_type: str) -> dict:
     return random.choice(unused)
 
 
-# ---------- MANIM ANIMATION RENDERER (WITH AUTO-FALLBACK) ----------
+# ---------- HIGH-DETAIL HEADLESS BLENDER RENDERER ----------
 
-def build_manim_script(manim_body: str, script_path: Path):
-    indented = "\n".join("        " + line for line in manim_body.strip().splitlines())
-    code = f"""from manim import *
+def build_blender_script(blender_body: str, total_frames: int, out_mp4: Path, script_path: Path):
+    code = f"""import bpy
+import math
 
-config.pixel_width = {WIDTH}
-config.pixel_height = {HEIGHT}
-config.frame_rate = {FPS}
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+TOTAL_FRAMES = {total_frames}
+scene.frame_start = 1
+scene.frame_end = TOTAL_FRAMES
 
-class AutoScene(Scene):
-    def construct(self):
-        self.camera.background_color = "#0d1b2a"
-{indented}
+# High-Detail Toon / Cel-Shaded Look (Fast on GitHub CPU)
+scene.render.engine = 'BLENDER_WORKBENCH'
+scene.display.shading.light = 'STUDIO'
+scene.display.shading.color_type = 'MATERIAL'
+scene.display.shading.show_object_outline = True
+scene.display.shading.object_outline_color = (0.01, 0.01, 0.01)
+scene.display.shading.show_cavity = True
+scene.display.shading.cavity_type = 'BOTH'
+scene.display.shading.cavity_ridge_factor = 1.6
+scene.display.shading.cavity_valley_factor = 1.2
+scene.display.shading.show_specular_highlight = True
+scene.display.shading.show_shadows = True
+scene.display.shading.shadow_intensity = 0.6
+
+scene.render.resolution_x = {WIDTH}
+scene.render.resolution_y = {HEIGHT}
+scene.render.resolution_percentage = 100
+scene.render.fps = {FPS}
+scene.render.image_settings.file_format = 'FFMPEG'
+scene.render.ffmpeg.format = 'MPEG4'
+scene.render.ffmpeg.codec = 'H264'
+scene.render.filepath = r"{out_mp4.resolve().as_posix()}"
+
+world = bpy.data.worlds.new("World")
+scene.world = world
+world.color = (0.07, 0.13, 0.22)
+
+def make_mat(name, rgba):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = rgba
+    return m
+
+def add_blade_ring(name, radius=1.2, blades=14, y_pos=0.0, color=(0.95, 0.65, 0.15, 1.0), spin_turns=2):
+    parent = bpy.data.objects.new(name, None)
+    scene.collection.objects.link(parent)
+    parent.location = (0, y_pos, 0)
+    mat = make_mat(name + "_mat", color)
+    hub_mat = make_mat(name + "_hub", (0.25, 0.28, 0.35, 1.0))
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=radius*0.28, depth=0.32, location=(0, y_pos, 0), rotation=(1.5708, 0, 0))
+    hub = bpy.context.active_object
+    hub.data.materials.append(hub_mat)
+    hub.parent = parent
+    hub.matrix_parent_inverse = parent.matrix_world.inverted()
+
+    for i in range(blades):
+        ang = (2 * math.pi / blades) * i
+        bx = math.cos(ang) * (radius * 0.62)
+        bz = math.sin(ang) * (radius * 0.62)
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(bx, y_pos, bz))
+        b = bpy.context.active_object
+        b.scale = (radius * 0.42, 0.04, 0.14)
+        b.rotation_euler = (0.45, ang, 0)
+        b.data.materials.append(mat)
+        b.parent = parent
+        b.matrix_parent_inverse = parent.matrix_world.inverted()
+
+    parent.rotation_euler = (0, 0, 0)
+    parent.keyframe_insert(data_path="rotation_euler", frame=1)
+    parent.rotation_euler = (0, spin_turns * 6.28318, 0)
+    parent.keyframe_insert(data_path="rotation_euler", frame=TOTAL_FRAMES)
+    return parent
+
+def add_cutaway_casing(radius=1.55, depth=3.2, color=(0.22, 0.30, 0.42, 1.0)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=0.14, location=(0, -depth/2, 0), rotation=(1.5708, 0, 0))
+    r1 = bpy.context.active_object
+    r1.data.materials.append(make_mat("CasingFront", color))
+    bpy.ops.mesh.primitive_torus_add(major_radius=radius*0.85, minor_radius=0.14, location=(0, depth/2, 0), rotation=(1.5708, 0, 0))
+    r2 = bpy.context.active_object
+    r2.data.materials.append(make_mat("CasingBack", color))
+    for s in range(4):
+        z = -radius * 0.85 + s * 0.18
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, z - 0.5))
+        bar = bpy.context.active_object
+        bar.scale = (radius * 0.95, depth * 0.48, 0.05)
+        bar.data.materials.append(make_mat(f"Shell_{{s}}", (0.16, 0.22, 0.32, 1.0)))
+
+def add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(0.15, 0.85, 1.0, 1.0)):
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.22, depth=0.65, location=(x_pos, start_y, z_pos), rotation=(-1.5708, 0, 0))
+    arr = bpy.context.active_object
+    arr.data.materials.append(make_mat("Arrow", color))
+    arr.location = (x_pos, start_y, z_pos)
+    arr.keyframe_insert(data_path="location", frame=1)
+    arr.location = (x_pos, end_y, z_pos)
+    arr.keyframe_insert(data_path="location", frame=TOTAL_FRAMES)
+    return arr
+
+# Dynamic Camera Rig (Smooth wide-to-closeup push)
+bpy.ops.object.camera_add(location=(5.8, -5.8, 3.2), rotation=(1.12, 0.0, 0.78))
+cam = bpy.context.active_object
+scene.camera = cam
+cam.location = (6.2, -6.2, 3.4)
+cam.keyframe_insert(data_path="location", frame=1)
+cam.location = (4.2, -4.6, 2.3)
+cam.keyframe_insert(data_path="location", frame=TOTAL_FRAMES)
+
+# Scene objects from AI
+{blender_body.strip()}
+
+bpy.ops.render.render(animation=True)
 """
     script_path.write_text(code, encoding="utf-8")
 
 
-def render_manim_clip(manim_body: str, title_text: str, out_mp4: Path):
+def render_blender_clip(blender_body: str, total_frames: int, out_mp4: Path):
     script_path = out_mp4.with_suffix(".py")
-    media_dir = TEMP_DIR / f"manim_{out_mp4.stem}"
-    build_manim_script(manim_body, script_path)
+    build_blender_script(blender_body, total_frames, out_mp4, script_path)
 
     def _run():
-        subprocess.run(
-            [
-                "manim", "-ql",
-                "--resolution", f"{WIDTH},{HEIGHT}",
-                "--fps", str(FPS),
-                "--media_dir", str(media_dir),
-                "-o", out_mp4.name,
-                str(script_path), "AutoScene",
-            ],
-            check=True,
-            timeout=150,
-        )
+        subprocess.run(["blender", "--background", "--python", str(script_path)], check=True, timeout=240)
 
     try:
         _run()
     except Exception as e:
-        print(f"Manim AI code failed ({e}), using safe vector fallback...")
-        safe_title = title_text.replace('"', "").replace("'", "")[:38]
-        fallback_body = f"""
-title = Text("{safe_title}", font_size=30, color=YELLOW, weight=BOLD).to_edge(UP, buff=1.2)
-ring = Circle(radius=1.5, color="#2ec4b6", stroke_width=10)
-inner = Square(side_length=1.2, color=ORANGE, fill_color=ORANGE, fill_opacity=0.6)
-arr1 = Arrow(LEFT * 2.2, LEFT * 1.1, color=WHITE)
-arr2 = Arrow(RIGHT * 2.2, RIGHT * 1.1, color=WHITE)
-self.play(Write(title), Create(ring), FadeIn(inner), Create(arr1), Create(arr2), run_time=0.8)
-self.play(Rotate(inner, angle=2 * PI, run_time=2.5), Rotate(ring, angle=-PI, run_time=2.5))
-self.wait(0.5)
+        print(f"Blender AI code failed ({e}), using high-detail 3D fallback...")
+        safe_body = """
+add_cutaway_casing(radius=1.55, depth=3.2, color=(0.20, 0.30, 0.42, 1.0))
+add_blade_ring("FallbackFront", radius=1.22, blades=16, y_pos=-0.9, color=(0.12, 0.85, 0.78, 1.0), spin_turns=2)
+add_blade_ring("FallbackRear", radius=1.05, blades=14, y_pos=0.9, color=(0.98, 0.58, 0.12, 1.0), spin_turns=-2)
+add_airflow_arrow(start_y=-2.6, end_y=2.6, x_pos=0.0, z_pos=0.0, color=(1.0, 0.82, 0.15, 1.0))
 """
-        build_manim_script(fallback_body, script_path)
+        build_blender_script(safe_body, total_frames, out_mp4, script_path)
         _run()
 
-    rendered = list(media_dir.rglob(out_mp4.name))
-    if not rendered:
-        raise RuntimeError(f"Manim output not found for {out_mp4.name}")
-    shutil.copy2(rendered[0], out_mp4)
 
-
-# ---------- TTS + AUDIO CLEAN + SUBTITLES ----------
+# ---------- TTS + WORD-BY-WORD YELLOW KARAOKE CAPTIONS ----------
 
 async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int = 4):
     voices = [voice, "hi-IN-SwaraNeural", "en-IN-NeerjaNeural"]
@@ -303,7 +366,6 @@ async def make_tts(text: str, voice: str, rate: str, out_mp3: Path, retries: int
         tts = gTTS(text=text, lang="hi", slow=False)
         tts.save(str(out_mp3))
         if out_mp3.exists() and out_mp3.stat().st_size > 1000:
-            print("TTS_FALLBACK_USED: gTTS")
             return
     except Exception as e:
         print(f"gTTS fallback failed: {e}")
@@ -346,11 +408,12 @@ def fmt_ass_time(sec: float) -> str:
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def write_chunked_ass(text: str, total_dur: float, ass_path: Path, words_per_chunk: int = 3):
-    words = text.split()
-    chunks = [" ".join(words[i:i + words_per_chunk]) for i in range(0, len(words), words_per_chunk)] or [text]
-    chunk_dur = total_dur / len(chunks)
-
+def write_karaoke_ass(text: str, total_dur: float, ass_path: Path):
+    """Top-center bold white captions jisme bolne wala word YELLOW highlight hota hai."""
+    words = [w.replace("{", "").replace("}", "") for w in text.split()]
+    if not words:
+        return
+    word_dur = total_dur / len(words)
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {WIDTH}
@@ -358,42 +421,48 @@ PlayResY: {HEIGHT}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Reels,DejaVu Sans,46,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,5,2,2,40,40,140,1
+Style: Kara,DejaVu Sans,44,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,5,2,8,35,35,140,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
-    t = 0.0
-    for idx, ch in enumerate(chunks):
-        start = fmt_ass_time(t)
-        end = fmt_ass_time(min(total_dur, t + chunk_dur))
-        color_tag = r"{\c&H0038F8FF&}" if idx % 2 == 1 else r"{\c&H00FFFFFF&}"
-        safe_ch = ch.replace("{", "").replace("}", "").upper()
-        lines.append(f"Dialogue: 0,{start},{end},Reels,,0,0,0,,{color_tag}{safe_ch}")
-        t += chunk_dur
-
+    chunk_size = 4
+    for c_start in range(0, len(words), chunk_size):
+        chunk = words[c_start:c_start + chunk_size]
+        for active_i in range(len(chunk)):
+            t0 = (c_start + active_i) * word_dur
+            t1 = min(total_dur, t0 + word_dur)
+            styled = []
+            for j, w in enumerate(chunk):
+                if j == active_i:
+                    styled.append(r"{\c&H0000EAFF&}" + w.upper() + r"{\c&H00FFFFFF&}")
+                else:
+                    styled.append(w.upper())
+            lines.append(f"Dialogue: 0,{fmt_ass_time(t0)},{fmt_ass_time(t1)},Kara,,0,0,0,,{' '.join(styled)}")
     ass_path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def mux_scene(manim_mp4: Path, audio_m4a: Path, text: str, out_clip: Path):
+def mux_scene(blender_mp4: Path, audio_m4a: Path, text: str, out_clip: Path):
     dur = get_duration(audio_m4a)
-    vid_dur = get_duration(manim_mp4)
     ass_path = out_clip.with_suffix(".ass")
-    write_chunked_ass(text, dur, ass_path, words_per_chunk=3)
+    write_karaoke_ass(text, dur, ass_path)
     ass_escaped = ass_path.resolve().as_posix().replace(":", r"\:")
+    fade_out_st = max(0.1, dur - 0.2)
 
-    # Agar audio video se lamba hai to Manim clip ki speed adjust karo ya last frame hold karo
-    pad_sec = max(0.0, dur - vid_dur + 0.2)
-    vf = f"tpad=stop_mode=clone:stop_duration={pad_sec:.2f},subtitles='{ass_escaped}',format=yuv420p"
-
+    vf = (
+        f"drawbox=x=0:y=0:w='iw*(t/{dur:.2f})':h=10:color=#00f5d4@0.95:t=fill,"
+        f"fade=t=in:st=0:d=0.18,fade=t=out:st={fade_out_st:.2f}:d=0.20,"
+        f"subtitles='{ass_escaped}',"
+        f"format=yuv420p"
+    )
     subprocess.run(
         [
             "ffmpeg", "-y",
-            "-i", str(manim_mp4),
+            "-i", str(blender_mp4),
             "-i", str(audio_m4a),
             "-vf", vf,
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
             "-c:a", "aac", "-b:a", "192k",
             "-shortest", str(out_clip),
         ],
@@ -404,19 +473,22 @@ def mux_scene(manim_mp4: Path, audio_m4a: Path, text: str, out_clip: Path):
 def render_video(data: dict, video_type: str) -> Path:
     voice = "hi-IN-MadhurNeural"
     rate = "+10%" if video_type == "long" else "+15%"
-    print(f"Rendering MANIM [{video_type.upper()}]: {data['topic']} | Voice: {voice} | Rate: {rate}")
+    print(f"Rendering BLENDER 3D [{video_type.upper()}]: {data['topic']} | Voice: {voice} | Rate: {rate}")
 
     clips = []
     for i, sc in enumerate(data["scenes"], start=1):
         raw_mp3 = TEMP_DIR / f"sc_{i}_raw.mp3"
         clean_m4a = TEMP_DIR / f"sc_{i}.m4a"
-        manim_mp4 = TEMP_DIR / f"sc_{i}_manim.mp4"
+        b3d_mp4 = TEMP_DIR / f"sc_{i}_b3d.mp4"
         final_clip = TEMP_DIR / f"sc_{i}.mp4"
 
         asyncio.run(make_tts(sc["voice_text"], voice, rate, raw_mp3))
         clean_audio(raw_mp3, clean_m4a)
-        render_manim_clip(sc["manim_body"], data["topic"], manim_mp4)
-        mux_scene(manim_mp4, clean_m4a, sc["voice_text"], final_clip)
+        dur = get_duration(clean_m4a)
+        total_frames = max(36, int(dur * FPS))
+
+        render_blender_clip(sc["blender_body"], total_frames, b3d_mp4)
+        mux_scene(b3d_mp4, clean_m4a, sc["voice_text"], final_clip)
         clips.append(final_clip)
         time.sleep(1)
 
@@ -430,7 +502,7 @@ def render_video(data: dict, video_type: str) -> Path:
         ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file), "-c", "copy", str(out_mp4)],
         check=True,
     )
-    print(f"FINAL_MANIM_VIDEO_READY: {out_mp4}")
+    print(f"FINAL_BLENDER_VIDEO_READY: {out_mp4}")
     return out_mp4
 
 
@@ -453,19 +525,19 @@ def upload_to_youtube(video_path: Path, data: dict, video_type: str) -> str:
     youtube = build("youtube", "v3", credentials=creds)
 
     if video_type == "short":
-        title = f"{data['topic']} #shorts #animation #engineering"[:95]
-        tags = ["shorts", "animation", "manim", "engineering", "how it works", "hindi science"]
+        title = f"{data['topic']} #shorts #3d #engineering"[:95]
+        tags = ["shorts", "3d animation", "blender", "engineering", "how it works", "hindi science"]
         url_prefix = "https://youtube.com/shorts/"
     else:
-        title = f"{data['topic']} | Animation Se Zero Se Samjho"[:95]
-        tags = ["engineering explainer", "animation", "how things work hindi", "science"]
+        title = f"{data['topic']} | 3D Animation Se Samjho"[:95]
+        tags = ["engineering explainer", "3d animation", "how things work hindi", "science"]
         url_prefix = "https://youtu.be/"
 
     description = (
         f"{data['hook_title']}\n"
         f"{data['hook_sub']}\n\n"
         f"{data['outro_line']}\n\n"
-        f"#shorts #animation #engineering #science #howitworks #india"
+        f"#shorts #3d #engineering #science #howitworks #india"
     )
     body = {
         "snippet": {
@@ -518,7 +590,7 @@ def main():
     save_used_topic(data["topic"], data["machine"], args.type)
 
     link = f"https://youtube.com/shorts/{vid_id}" if args.type == "short" else f"https://youtu.be/{vid_id}"
-    send_telegram(f"New MANIM {args.type.upper()} Uploaded!\nTopic: {data['topic']}\n{link}")
+    send_telegram(f"New BLENDER 3D {args.type.upper()} Uploaded!\nTopic: {data['topic']}\n{link}")
     cleanup()
 
 
