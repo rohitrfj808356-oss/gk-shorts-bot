@@ -9,9 +9,9 @@ TEMP_DIR = WORK_DIR / "temp_render"
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
 OUT_VIDEO = WORK_DIR / "output.mp4"
 
-WIDTH = 1080
-HEIGHT = 1920
-FPS = 30
+WIDTH = 720
+HEIGHT = 1280
+FPS = 24
 
 # main.py is placeholder ko real AI-generated JSON se replace karega
 SCENE_DATA_JSON = r'''__SCENE_DATA_PLACEHOLDER__'''
@@ -73,7 +73,7 @@ PlayResY: {HEIGHT}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Kara,DejaVu Sans,64,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,6,3,8,50,50,200,1
+Style: Kara,DejaVu Sans,48,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,5,2,8,40,40,140,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -230,14 +230,14 @@ def main():
         subprocess.run(
             ["ffmpeg", "-y", "-framerate", str(FPS), "-start_number", "1",
              "-i", str(frames_dir / "frame_%04d.png"),
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(b3d_mp4)],
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", str(b3d_mp4)],
             check=True,
         )
         write_karaoke_ass(sc["voice_text"], dur, ass_path)
         subprocess.run(
             ["ffmpeg", "-y", "-i", str(b3d_mp4), "-i", str(m4a),
              "-vf", f"ass={ass_path.as_posix()},format=yuv420p",
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
              "-c:a", "aac", "-b:a", "192k", "-shortest", str(final_clip)],
             check=True,
         )

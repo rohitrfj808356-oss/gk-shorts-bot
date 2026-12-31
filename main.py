@@ -164,10 +164,10 @@ def run_kaggle_render(data: dict) -> Path:
     subprocess.run(["kaggle", "kernels", "push", "-p", str(KAGGLE_BUILD_DIR)], check=True)
 
     kernel_ref = f"{username}/{slug}"
-    for attempt in range(36):
+    for attempt in range(80):
         time.sleep(30)
         st = subprocess.check_output(["kaggle", "kernels", "status", kernel_ref], text=True).strip()
-        print(f"[{attempt+1}/36] Kaggle status: {st}")
+        print(f"[{attempt+1}/80] Kaggle status: {st}")
         if "complete" in st.lower():
             break
         if "error" in st.lower() or "cancel" in st.lower():
