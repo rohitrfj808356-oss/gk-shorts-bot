@@ -1,20 +1,24 @@
 import argparse
+import asyncio
 import hashlib
 import json
 import os
 import random
 import shutil
 import subprocess
-import time
 from datetime import datetime
 from difflib import SequenceMatcher
 from pathlib import Path
+from urllib import parse as urlparse
 from urllib import request as urlrequest
 
 HISTORY_FILE = Path("used_topics.json")
-KAGGLE_JOB_DIR = Path("kaggle_job")
-KAGGLE_BUILD_DIR = Path("kaggle_build")
-OUTPUT_DIR = Path("kaggle_out")
+TEMP_DIR = Path("temp_ai_render")
+OUT_VIDEO = Path("output.mp4")
+
+WIDTH = 720
+HEIGHT = 1280
+FPS = 24
 
 FALLBACK_TOPICS = [
     {
@@ -26,16 +30,24 @@ FALLBACK_TOPICS = [
         "outro_line": "Aur iska poora secret sirf 4 steps mein tha!",
         "scenes": [
             {
-                "voice_text": "Jet engine ke saamne bada pankha laga hota hai jo tez hawa andar kheenchta hai. Yahi hai step one: Suck.",
-                "blender_body": 'add_cutaway_casing()\nadd_blade_ring("FrontFan", radius=1.25, blades=16, y_pos=-1.2, spin_turns=2)\nadd_airflow_arrow(start_y=-2.8, end_y=-0.6)',
+                "voice_text": "Ek pipe ke andar pankha laga do, lo jet engine taiyaar! Lekin hazaaron kilo ka jahaaz hila tak nahi.",
+                "image_prompt": "3D isometric cutaway illustration of a simple metal pipe with an orange fan inside attached to a small airplane, dark blue studio background, clean engineering explainer style, crisp lighting, no text",
             },
             {
-                "voice_text": "Phir yeh hawa chhote blades ke beech dabti jaati hai jisse pressure badhta hai. Ise kehte hain Squeeze.",
-                "blender_body": 'add_cutaway_casing()\nadd_blade_ring("C1", radius=1.15, blades=14, y_pos=-0.6, spin_turns=2)\nadd_blade_ring("C2", radius=0.92, blades=14, y_pos=0.6, spin_turns=-2)',
+                "voice_text": "Aage pankhon ki poori line laga do, hawa 40 guna dab jati hai. Yahi hai Compressor.",
+                "image_prompt": "3D isometric cutaway engineering render of a jet engine multi-stage compressor with spinning metallic blades and glowing cyan airflow arrows, dark navy background, ultra detailed, no text",
             },
             {
-                "voice_text": "Aakhir mein garam gas peeche se rocket ki tarah nikalti hai aur plane ko aage dhakelti hai. Yahi hai Blow!",
-                "blender_body": 'add_cutaway_casing()\nadd_blade_ring("Turbine", radius=1.1, blades=16, y_pos=0.8, color=(0.98, 0.4, 0.12, 1.0), spin_turns=3)\nadd_airflow_arrow(start_y=-0.5, end_y=2.8, color=(1.0, 0.4, 0.1, 1.0))',
+                "voice_text": "Aag ko chhedon wale dibbe mein chhupa do, jisse hawa dheemi hokar ghoomti rahe. Ise kehte hain Combustion Chamber.",
+                "image_prompt": "3D cutaway engineering render of a jet engine combustion chamber with glowing orange flame trapped inside perforated copper casing, cyan and orange airflow, dark blue background, no text",
+            },
+            {
+                "voice_text": "Gas ke raaste mein ek aur pankha rakho jo poore engine ko khud ghumata rahe. Yahi hai Turbine.",
+                "image_prompt": "3D cutaway of a jet engine rear turbine wheel glowing hot orange connected by a central shaft to the front compressor, dramatic studio lighting, dark navy background, no text",
+            },
+            {
+                "voice_text": "Bachi garam gas patle munh se nikaalo, bilkul chhute hue gubbaare ki tarah! Ise kehte hain Thrust.",
+                "image_prompt": "3D cutaway turbofan jet engine blasting bright orange exhaust flame out of a tapered nozzle propelling forward with glowing arrows, sleek dark studio background, no text",
             },
         ],
     }
@@ -81,19 +93,29 @@ def is_duplicate(new_topic: str, new_machine: str, history: list) -> bool:
 
 
 def get_live_free_models(api_key: str) -> list[str]:
-    req = urlrequest.Request("https://openrouter.ai/api/v1/models", headers={"Authorization": f"Bearer {api_key}"})
+    req = urlrequest.Request(
+        "https://openrouter.ai/api/v1/models",
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
     try:
         with urlrequest.urlopen(req, timeout=20) as resp:
             data = json.loads(resp.read().decode("utf-8")).get("data", [])
-        free_ids = [m["id"] for m in data if isinstance(m.get("id"), str) and m["id"].endswith(":free")]
-        preferred = [m for m in free_ids if any(k in m.lower() for k in ("gemini", "llama", "qwen", "deepseek", "mistral"))]
-        return (preferred + [m for m in free_ids if m not in preferred])[:5]
+        free_ids = [
+            m["id"]
+            for m in data
+            if isinstance(m.get("id"), str) and m["id"].endswith(":free")
+        ]
+        preferred = [
+            m for m in free_ids
+            if any(k in m.lower() for k in ("gemini", "llama", "qwen", "deepseek", "mistral"))
+        ]
+        return (preferred + [m for m in free_ids if m not in preferred])[:6]
     except Exception as e:
         print(f"Free model fetch failed: {e}")
         return []
 
 
-def pick_topic(video_type: str) -> dict:
+def pick_topic() -> dict:
     history = load_history()
     api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     blueprint = Path("reference_blueprint.json")
@@ -101,29 +123,41 @@ def pick_topic(video_type: str) -> dict:
 
     if api_key:
         models = get_live_free_models(api_key)
-        scene_count = 10
         prompt = (
-            f"Generate 1 UNIQUE Hinglish (Roman script ONLY, zero Devanagari) 3D engineering explainer video about how a real machine works. "
-            f"Do NOT repeat: {[i.get('machine') for i in history[-80:]]}. "
+            f"Generate 1 UNIQUE Hinglish (Roman script ONLY, zero Devanagari) 3D engineering explainer video "
+            f"about how a real machine works. Do NOT repeat: {[i.get('machine') for i in history[-80:]]}. "
             f"{bp_text}\n"
             f"Return ONLY valid JSON with keys: category, machine, topic, hook_title, hook_sub, outro_line, "
-            f"and scenes (array of EXACTLY {scene_count} objects with 'voice_text' and 'blender_body'). "
-            f"In 'blender_body' use ONLY add_cutaway_casing(), add_blade_ring(), add_airflow_arrow(), make_mat(), NO imports."
+            f"and scenes (array of EXACTLY 10 objects, each with 'voice_text' in punchy Hinglish and "
+            f"'image_prompt' in English describing a detailed 3D isometric cutaway render on dark navy studio background, no text)."
         )
         for model_id in models:
-            payload = json.dumps({"model": model_id, "messages": [{"role": "user", "content": prompt}], "temperature": 0.75}).encode("utf-8")
+            payload = json.dumps({
+                "model": model_id,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.75,
+            }).encode("utf-8")
             req = urlrequest.Request(
                 "https://openrouter.ai/api/v1/chat/completions",
                 data=payload,
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
                 method="POST",
             )
             try:
                 with urlrequest.urlopen(req, timeout=55) as resp:
                     raw = json.loads(resp.read().decode("utf-8"))
-                text = raw["choices"][0]["message"]["content"].strip().replace("```json", "").replace("```", "").strip()
+                text = (
+                    raw["choices"][0]["message"]["content"]
+                    .strip()
+                    .replace("```json", "")
+                    .replace("```", "")
+                    .strip()
+                )
                 data = json.loads(text)
-                if not is_duplicate(data["topic"], data["machine"], history):
+                if not is_duplicate(data["topic"], data["machine"], history) and data.get("scenes"):
                     print(f"TOPIC_READY ({model_id}): {data['topic']}")
                     return data
             except Exception as e:
@@ -132,58 +166,253 @@ def pick_topic(video_type: str) -> dict:
     return random.choice(FALLBACK_TOPICS)
 
 
-def run_kaggle_render(data: dict) -> Path:
-    username = os.environ["KAGGLE_USERNAME"].strip()
-    slug = "gk-3d-blender-render"
+def generate_ai_image(prompt: str, out_jpg: Path, seed: int):
+    full_prompt = (
+        f"{prompt}, 3D cutaway engineering render, Blender Cycles aesthetic, "
+        f"dark navy blue background, studio lighting, ultra sharp, vertical 9:16 composition, no text, no watermark"
+    )
+    encoded = urlparse.quote(full_prompt)
+    url = (
+        f"https://image.pollinations.ai/prompt/{encoded}"
+        f"?width={WIDTH}&height={HEIGHT}&seed={seed}&nologo=true&model=flux"
+    )
+    req = urlrequest.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    for attempt in range(3):
+        try:
+            with urlrequest.urlopen(req, timeout=60) as resp:
+                img_bytes = resp.read()
+            if len(img_bytes) > 5000:
+                out_jpg.write_bytes(img_bytes)
+                return
+        except Exception as e:
+            print(f"Image gen retry {attempt + 1} failed: {e}")
 
-    if KAGGLE_BUILD_DIR.exists():
-        shutil.rmtree(KAGGLE_BUILD_DIR)
-    KAGGLE_BUILD_DIR.mkdir(parents=True)
-
-    template = (KAGGLE_JOB_DIR / "render_job.py").read_text(encoding="utf-8")
-    payload_str = json.dumps(data, ensure_ascii=False)
-    (KAGGLE_BUILD_DIR / "render_job.py").write_text(
-        template.replace("__SCENE_DATA_PLACEHOLDER__", payload_str),
-        encoding="utf-8",
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "lavfi",
+            "-i", f"color=c=#0f1d36:s={WIDTH}x{HEIGHT}:d=1",
+            "-frames:v", "1", str(out_jpg),
+        ],
+        check=True,
     )
 
-    metadata = {
-        "id": f"{username}/{slug}",
-        "title": slug,
-        "code_file": "render_job.py",
-        "language": "python",
-        "kernel_type": "script",
-        "is_private": True,
-        "enable_gpu": True,
-        "enable_tpu": False,
-        "enable_internet": True,
-    }
-    (KAGGLE_BUILD_DIR / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
-    print("Pushing job to Kaggle GPU...")
-    subprocess.run(["kaggle", "kernels", "push", "-p", str(KAGGLE_BUILD_DIR)], check=True)
+def image_to_video_hf(img_path: Path, prompt: str, out_mp4: Path) -> bool:
+    """
+    Free Hugging Face Space (gradio_client) se static 3D cutaway image ko
+    3-5 second ki animated video clip mein convert karta hai.
+    Agar Space busy/queue mein ho toh False return karta hai (Ken Burns fallback).
+    """
+    try:
+        from gradio_client import Client, handle_file
+    except ImportError:
+        print("[HF] gradio_client installed nahi hai, Ken Burns fallback use hoga.")
+        return False
 
-    kernel_ref = f"{username}/{slug}"
-    for attempt in range(80):
-        time.sleep(30)
-        st = subprocess.check_output(["kaggle", "kernels", "status", kernel_ref], text=True).strip()
-        print(f"[{attempt+1}/80] Kaggle status: {st}")
-        if "complete" in st.lower():
-            break
-        if "error" in st.lower() or "cancel" in st.lower():
-            raise RuntimeError(f"Kaggle kernel failed: {st}")
-    else:
-        raise TimeoutError("Kaggle render timed out.")
+    hf_token = os.getenv("HF_TOKEN", "").strip() or None
+    spaces = [
+        {
+            "id": "Lightricks/LTX-Video-Distilled",
+            "api_name": "/image_to_video",
+            "mode": "ltx",
+        },
+        {
+            "id": "Wan-AI/Wan2.1",
+            "api_name": "/predict",
+            "mode": "wan",
+        },
+    ]
 
-    if OUTPUT_DIR.exists():
-        shutil.rmtree(OUTPUT_DIR)
-    OUTPUT_DIR.mkdir(parents=True)
-    subprocess.run(["kaggle", "kernels", "output", kernel_ref, "-p", str(OUTPUT_DIR)], check=True)
+    motion_prompt = (
+        f"{prompt}, smooth subtle camera orbit, realistic glowing airflow particles, "
+        f"rotating metallic turbine blades, 3D cutaway engineering animation"
+    )
 
-    video = OUTPUT_DIR / "output.mp4"
-    if not video.exists():
-        raise FileNotFoundError(f"output.mp4 not found in {OUTPUT_DIR}: {list(OUTPUT_DIR.glob('*'))}")
-    return video
+    for sp in spaces:
+        try:
+            print(f"[HF] Trying {sp['id']}...")
+            client = Client(sp["id"], hf_token=hf_token)
+            if sp["mode"] == "ltx":
+                result = client.predict(
+                    prompt=motion_prompt,
+                    input_image=handle_file(str(img_path)),
+                    api_name=sp["api_name"],
+                )
+            else:
+                result = client.predict(
+                    handle_file(str(img_path)),
+                    motion_prompt,
+                    api_name=sp["api_name"],
+                )
+
+            vid_file = None
+            if isinstance(result, str) and Path(result).exists():
+                vid_file = Path(result)
+            elif isinstance(result, (list, tuple)) and result:
+                first = result[0]
+                if isinstance(first, dict) and first.get("video"):
+                    vid_file = Path(first["video"])
+                elif isinstance(first, str) and Path(first).exists():
+                    vid_file = Path(first)
+            elif isinstance(result, dict) and result.get("video"):
+                vid_file = Path(result["video"])
+
+            if vid_file and vid_file.exists() and vid_file.stat().st_size > 10_000:
+                shutil.copy(str(vid_file), str(out_mp4))
+                print(f"[HF] Success from {sp['id']} -> {out_mp4.name}")
+                return True
+        except Exception as e:
+            print(f"[HF] {sp['id']} busy/failed: {e}")
+
+    return False
+
+
+def make_tts(text: str, out_mp3: Path):
+    import edge_tts
+
+    async def _gen():
+        for v in ["hi-IN-MadhurNeural", "hi-IN-SwaraNeural", "en-IN-NeerjaNeural"]:
+            try:
+                comm = edge_tts.Communicate(text=text, voice=v, rate="+12%")
+                await comm.save(str(out_mp3))
+                if out_mp3.exists() and out_mp3.stat().st_size > 1000:
+                    return
+            except Exception as e:
+                print(f"TTS retry ({v}) failed: {e}")
+        from gtts import gTTS
+        gTTS(text=text, lang="hi", slow=False).save(str(out_mp3))
+
+    asyncio.run(_gen())
+
+
+def get_duration(path: Path) -> float:
+    out = subprocess.check_output(
+        [
+            "ffprobe", "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            str(path),
+        ],
+        text=True,
+    ).strip()
+    return float(out)
+
+
+def fmt_ass_time(sec: float) -> str:
+    h = int(sec // 3600)
+    m = int((sec % 3600) // 60)
+    s = sec % 60
+    return f"{h}:{m:02d}:{s:05.2f}"
+
+
+def write_karaoke_ass(text: str, total_dur: float, ass_path: Path):
+    words = [w.replace("{", "").replace("}", "") for w in text.split()]
+    if not words:
+        return
+    word_dur = total_dur / len(words)
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {WIDTH}
+PlayResY: {HEIGHT}
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Kara,DejaVu Sans,48,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,1,0,1,5,2,8,40,40,140,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines = [header]
+    for c_start in range(0, len(words), 4):
+        chunk = words[c_start:c_start + 4]
+        for active_i in range(len(chunk)):
+            t0 = (c_start + active_i) * word_dur
+            t1 = min(total_dur, t0 + word_dur)
+            styled = [
+                (r"{\c&H0000EAFF&}" + w.upper() + r"{\c&H00FFFFFF&}") if j == active_i else w.upper()
+                for j, w in enumerate(chunk)
+            ]
+            lines.append(
+                f"Dialogue: 0,{fmt_ass_time(t0)},{fmt_ass_time(t1)},Kara,,0,0,0,,{' '.join(styled)}"
+            )
+    ass_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def render_ai_video(data: dict) -> Path:
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
+    clips = []
+
+    for i, sc in enumerate(data["scenes"], start=1):
+        img_path = TEMP_DIR / f"sc_{i}.jpg"
+        raw_hf_mp4 = TEMP_DIR / f"sc_{i}_hf.mp4"
+        mp3 = TEMP_DIR / f"sc_{i}.mp3"
+        m4a = TEMP_DIR / f"sc_{i}.m4a"
+        ass_path = TEMP_DIR / f"sc_{i}.ass"
+        clip_mp4 = TEMP_DIR / f"sc_{i}.mp4"
+
+        print(f"Rendering scene {i}/{len(data['scenes'])}...")
+        generate_ai_image(sc["image_prompt"], img_path, seed=random.randint(100, 99999))
+        make_tts(sc["voice_text"], mp3)
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-i", str(mp3),
+                "-af", "loudnorm=I=-15:TP=-1.2:LRA=9",
+                "-c:a", "aac", "-b:a", "192k", str(m4a),
+            ],
+            check=True,
+        )
+        dur = get_duration(m4a)
+        frames = max(24, int(dur * FPS))
+        write_karaoke_ass(sc["voice_text"], dur, ass_path)
+
+        hf_ok = image_to_video_hf(img_path, sc["image_prompt"], raw_hf_mp4)
+
+        if hf_ok:
+            vf_hf = (
+                f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
+                f"crop={WIDTH}:{HEIGHT},fps={FPS},"
+                f"ass={ass_path.as_posix()},format=yuv420p"
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-stream_loop", "-1", "-i", str(raw_hf_mp4),
+                    "-i", str(m4a),
+                    "-vf", vf_hf,
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+                    "-c:a", "aac", "-b:a", "192k", "-shortest",
+                    str(clip_mp4),
+                ],
+                check=True,
+            )
+        else:
+            vf = (
+                f"scale={WIDTH * 2}:{HEIGHT * 2},"
+                f"zoompan=z='min(zoom+0.0012,1.18)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={WIDTH}x{HEIGHT}:fps={FPS},"
+                f"ass={ass_path.as_posix()},format=yuv420p"
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-i", str(img_path), "-i", str(m4a),
+                    "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+                    "-c:a", "aac", "-b:a", "192k", "-shortest",
+                    str(clip_mp4),
+                ],
+                check=True,
+            )
+
+        clips.append(clip_mp4)
+
+    concat_txt = TEMP_DIR / "concat.txt"
+    concat_txt.write_text("\n".join(f"file '{c.as_posix()}'" for c in clips), encoding="utf-8")
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "concat", "-safe", "0",
+            "-i", str(concat_txt), "-c", "copy", str(OUT_VIDEO),
+        ],
+        check=True,
+    )
+    return OUT_VIDEO
 
 
 def upload_to_youtube(video_path: Path, data: dict, video_type: str) -> str:
@@ -216,7 +445,11 @@ def upload_to_youtube(video_path: Path, data: dict, video_type: str) -> str:
         },
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False},
     }
-    res = youtube.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(video_path), chunksize=-1, resumable=True)).execute()
+    res = youtube.videos().insert(
+        part="snippet,status",
+        body=body,
+        media_body=MediaFileUpload(str(video_path), chunksize=-1, resumable=True),
+    ).execute()
     return res["id"]
 
 
@@ -225,8 +458,8 @@ def main():
     parser.add_argument("--type", choices=["short", "long"], default="short")
     args = parser.parse_args()
 
-    data = pick_topic(args.type)
-    video_path = run_kaggle_render(data)
+    data = pick_topic()
+    video_path = render_ai_video(data)
     vid_id = upload_to_youtube(video_path, data, args.type)
     save_used_topic(data["topic"], data["machine"], args.type)
     print(f"UPLOADED_YOUTUBE: https://youtube.com/shorts/{vid_id}")
