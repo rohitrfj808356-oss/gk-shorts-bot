@@ -26,5 +26,12 @@
     "topic": "how_turboprop_engine_works_build_from_scratch",
     "type": "short",
     "date": "2027-01-01"
+  },
+  {
+    "hash": "a0a79a9a454f",
+    "machine": "gas turbine",
+    "topic": "Gas Turbine Working Principle",
+    "type": "short",
+    "date": "2027-01-01"
   }
 ]
