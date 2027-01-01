@@ -171,25 +171,39 @@ def generate_ai_image(prompt: str, out_jpg: Path, seed: int):
         f"{prompt}, 3D cutaway engineering render, Blender Cycles aesthetic, "
         f"dark navy blue background, studio lighting, ultra sharp, vertical 9:16 composition, no text, no watermark"
     )
-    encoded = urlparse.quote(full_prompt)
-    urls = [
-        f"https://image.pollinations.ai/prompt/{encoded}?width={WIDTH}&height={HEIGHT}&seed={seed}&nologo=true&model=turbo",
-        f"https://image.pollinations.ai/prompt/{encoded}?width={WIDTH}&height={HEIGHT}&seed={seed}&nologo=true",
-    ]
-    for url in urls:
-        req = urlrequest.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        try:
-            with urlrequest.urlopen(req, timeout=45) as resp:
-                img_bytes = resp.read()
-            if len(img_bytes) > 5000:
-                out_jpg.write_bytes(img_bytes)
-                return
-        except Exception as e:
-            print(f"Image gen failed ({e}), trying next fallback...")
-            if "402" in str(e):
-                continue
+    hf_token = os.getenv("HF_TOKEN", "").strip()
 
-    # Safe local fallback frame so FFmpeg never crashes
+    # 1) Primary: Hugging Face InferenceClient (Free tier FLUX.1-schnell)
+    if hf_token:
+        try:
+            from huggingface_hub import InferenceClient
+            ic = InferenceClient(token=hf_token)
+            img = ic.text_to_image(
+                full_prompt,
+                model="black-forest-labs/FLUX.1-schnell",
+            )
+            img = img.convert("RGB").resize((WIDTH, HEIGHT))
+            img.save(str(out_jpg), "JPEG", quality=92)
+            print(f"[IMG] Success via HF FLUX.1-schnell -> {out_jpg.name}")
+            return
+        except Exception as e:
+            print(f"[IMG] HF InferenceClient failed: {e}")
+
+    # 2) Backup: Pollinations
+    encoded = urlparse.quote(full_prompt)
+    url = f"https://image.pollinations.ai/prompt/{encoded}?width={WIDTH}&height={HEIGHT}&seed={seed}&nologo=true&model=turbo"
+    try:
+        req = urlrequest.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urlrequest.urlopen(req, timeout=35) as resp:
+            img_bytes = resp.read()
+        if len(img_bytes) > 5000:
+            out_jpg.write_bytes(img_bytes)
+            print(f"[IMG] Success via Pollinations -> {out_jpg.name}")
+            return
+    except Exception as e:
+        print(f"[IMG] Pollinations failed ({e}), using local dark-navy card.")
+
+    # 3) Final safe fallback frame
     subprocess.run(
         [
             "ffmpeg", "-y", "-f", "lavfi",
@@ -204,49 +218,54 @@ def image_to_video_hf(img_path: Path, prompt: str, out_mp4: Path) -> bool:
     """
     Free Hugging Face Space (gradio_client) se static 3D cutaway image ko
     3-5 second ki animated video clip mein convert karta hai.
-    Agar Space busy/queue mein ho toh False return karta hai (Ken Burns fallback).
+    Auto-detects exact Gradio endpoint & image parameter name.
     """
     try:
         from gradio_client import Client, handle_file
     except ImportError:
-        print("[HF] gradio_client installed nahi hai, Ken Burns fallback use hoga.")
         return False
 
     hf_token = os.getenv("HF_TOKEN", "").strip() or None
     spaces = [
-        {
-            "id": "Lightricks/LTX-Video-Distilled",
-            "api_name": "/image_to_video",
-            "mode": "ltx",
-        },
-        {
-            "id": "Wan-AI/Wan2.1",
-            "api_name": "/predict",
-            "mode": "wan",
-        },
+        "Lightricks/LTX-Video-Distilled",
+        "hysts/LTX-Video",
     ]
-
     motion_prompt = (
         f"{prompt}, smooth subtle camera orbit, realistic glowing airflow particles, "
         f"rotating metallic turbine blades, 3D cutaway engineering animation"
     )
 
-    for sp in spaces:
+    for space_id in spaces:
         try:
-            print(f"[HF] Trying {sp['id']}...")
-            client = Client(sp["id"], token=hf_token)
-            if sp["mode"] == "ltx":
-                result = client.predict(
-                    prompt=motion_prompt,
-                    input_image=handle_file(str(img_path)),
-                    api_name=sp["api_name"],
-                )
-            else:
-                result = client.predict(
-                    handle_file(str(img_path)),
-                    motion_prompt,
-                    api_name=sp["api_name"],
-                )
+            print(f"[HF] Trying {space_id}...")
+            client = Client(space_id, token=hf_token)
+
+            # Auto-detect exact image parameter name from Space API schema
+            result = None
+            try:
+                api_info = client.view_api(return_format="dict")
+                endpoints = api_info.get("named_endpoints", {})
+                target_ep = None
+                for ep_name in ["/image_to_video", "/predict", "/generate"]:
+                    if ep_name in endpoints:
+                        target_ep = ep_name
+                        break
+                if not target_ep and endpoints:
+                    target_ep = next(iter(endpoints.keys()))
+
+                if target_ep:
+                    params = endpoints[target_ep].get("parameters", [])
+                    kwargs = {}
+                    for p in params:
+                        pname = p.get("parameter_name") or p.get("label", "")
+                        if "prompt" in pname.lower() and "neg" not in pname.lower():
+                            kwargs[pname] = motion_prompt
+                        elif any(k in pname.lower() for k in ("image", "img", "input_file")):
+                            kwargs[pname] = handle_file(str(img_path))
+                    if kwargs:
+                        result = client.predict(**kwargs, api_name=target_ep)
+            except Exception as inner_e:
+                print(f"[HF] Schema inspect failed on {space_id}: {inner_e}")
 
             vid_file = None
             if isinstance(result, str) and Path(result).exists():
@@ -262,10 +281,10 @@ def image_to_video_hf(img_path: Path, prompt: str, out_mp4: Path) -> bool:
 
             if vid_file and vid_file.exists() and vid_file.stat().st_size > 10_000:
                 shutil.copy(str(vid_file), str(out_mp4))
-                print(f"[HF] Success from {sp['id']} -> {out_mp4.name}")
+                print(f"[HF] Success from {space_id} -> {out_mp4.name}")
                 return True
         except Exception as e:
-            print(f"[HF] {sp['id']} busy/failed: {e}")
+            print(f"[HF] {space_id} failed: {e}")
 
     return False
 
@@ -406,8 +425,15 @@ def render_ai_video(data: dict) -> Path:
 
         clips.append(clip_mp4)
 
+    valid_clips = [c for c in clips if c.exists() and c.stat().st_size > 5000]
+    if not valid_clips:
+        raise RuntimeError("Koi bhi valid scene clip nahi bani, FFmpeg concat skipped.")
+
     concat_txt = TEMP_DIR / "concat.txt"
-    concat_txt.write_text("\n".join(f"file '{c.as_posix()}'" for c in clips), encoding="utf-8")
+    concat_txt.write_text(
+        "\n".join(f"file '{c.resolve().as_posix()}'" for c in valid_clips),
+        encoding="utf-8",
+    )
     subprocess.run(
         [
             "ffmpeg", "-y", "-f", "concat", "-safe", "0",
