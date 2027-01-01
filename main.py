@@ -172,21 +172,24 @@ def generate_ai_image(prompt: str, out_jpg: Path, seed: int):
         f"dark navy blue background, studio lighting, ultra sharp, vertical 9:16 composition, no text, no watermark"
     )
     encoded = urlparse.quote(full_prompt)
-    url = (
-        f"https://image.pollinations.ai/prompt/{encoded}"
-        f"?width={WIDTH}&height={HEIGHT}&seed={seed}&nologo=true&model=flux"
-    )
-    req = urlrequest.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    for attempt in range(3):
+    urls = [
+        f"https://image.pollinations.ai/prompt/{encoded}?width={WIDTH}&height={HEIGHT}&seed={seed}&nologo=true&model=turbo",
+        f"https://image.pollinations.ai/prompt/{encoded}?width={WIDTH}&height={HEIGHT}&seed={seed}&nologo=true",
+    ]
+    for url in urls:
+        req = urlrequest.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         try:
-            with urlrequest.urlopen(req, timeout=60) as resp:
+            with urlrequest.urlopen(req, timeout=45) as resp:
                 img_bytes = resp.read()
             if len(img_bytes) > 5000:
                 out_jpg.write_bytes(img_bytes)
                 return
         except Exception as e:
-            print(f"Image gen retry {attempt + 1} failed: {e}")
+            print(f"Image gen failed ({e}), trying next fallback...")
+            if "402" in str(e):
+                continue
 
+    # Safe local fallback frame so FFmpeg never crashes
     subprocess.run(
         [
             "ffmpeg", "-y", "-f", "lavfi",
@@ -231,7 +234,7 @@ def image_to_video_hf(img_path: Path, prompt: str, out_mp4: Path) -> bool:
     for sp in spaces:
         try:
             print(f"[HF] Trying {sp['id']}...")
-            client = Client(sp["id"], hf_token=hf_token)
+            client = Client(sp["id"], token=hf_token)
             if sp["mode"] == "ltx":
                 result = client.predict(
                     prompt=motion_prompt,
