@@ -19,5 +19,12 @@
     "topic": "How a Rocket Engine Works",
     "type": "short",
     "date": "2027-01-01"
+  },
+  {
+    "hash": "82eee12ee99f",
+    "machine": "turboprop engine",
+    "topic": "how_turboprop_engine_works_build_from_scratch",
+    "type": "short",
+    "date": "2027-01-01"
   }
 ]
