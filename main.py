@@ -31,23 +31,23 @@ FALLBACK_TOPICS = [
         "scenes": [
             {
                 "voice_text": "Ek pipe ke andar pankha laga do, lo jet engine taiyaar! Lekin hazaaron kilo ka jahaaz hila tak nahi.",
-                "image_prompt": "3D isometric cutaway illustration of a simple metal pipe with an orange fan inside attached to a small airplane, dark blue studio background, clean engineering explainer style, crisp lighting, no text",
+                "image_prompt": "3D isometric cutaway engineering macro of a brushed metal pipe with an orange fan inside attached to a small airplane turbine housing, dark navy studio background",
             },
             {
                 "voice_text": "Aage pankhon ki poori line laga do, hawa 40 guna dab jati hai. Yahi hai Compressor.",
-                "image_prompt": "3D isometric cutaway engineering render of a jet engine multi-stage compressor with spinning metallic blades and glowing cyan airflow arrows, dark navy background, ultra detailed, no text",
+                "image_prompt": "3D isometric cutaway engineering render of a jet engine multi-stage compressor with spinning metallic blades and glowing cyan airflow particles, dark navy studio background",
             },
             {
                 "voice_text": "Aag ko chhedon wale dibbe mein chhupa do, jisse hawa dheemi hokar ghoomti rahe. Ise kehte hain Combustion Chamber.",
-                "image_prompt": "3D cutaway engineering render of a jet engine combustion chamber with glowing orange flame trapped inside perforated copper casing, cyan and orange airflow, dark blue background, no text",
+                "image_prompt": "3D cutaway engineering render of a jet engine combustion chamber with glowing orange flame trapped inside perforated copper and heat-discolored titanium casing, dark navy background",
             },
             {
                 "voice_text": "Gas ke raaste mein ek aur pankha rakho jo poore engine ko khud ghumata rahe. Yahi hai Turbine.",
-                "image_prompt": "3D cutaway of a jet engine rear turbine wheel glowing hot orange connected by a central shaft to the front compressor, dramatic studio lighting, dark navy background, no text",
+                "image_prompt": "3D cutaway of a jet engine rear turbine wheel glowing hot orange connected by a central brushed steel shaft to the front compressor, dramatic studio rim lighting, dark navy background",
             },
             {
                 "voice_text": "Bachi garam gas patle munh se nikaalo, bilkul chhute hue gubbaare ki tarah! Ise kehte hain Thrust.",
-                "image_prompt": "3D cutaway turbofan jet engine blasting bright orange exhaust flame out of a tapered nozzle propelling forward with glowing arrows, sleek dark studio background, no text",
+                "image_prompt": "3D cutaway turbofan jet engine blasting bright orange exhaust flame with heat shimmer out of a tapered nozzle propelling forward, sleek dark studio background",
             },
         ],
     }
@@ -167,10 +167,16 @@ def pick_topic() -> dict:
 
 
 def generate_ai_image(prompt: str, out_jpg: Path, seed: int):
-    full_prompt = (
-        f"{prompt}, 3D cutaway engineering render, Blender Cycles aesthetic, "
-        f"dark navy blue background, studio lighting, ultra sharp, vertical 9:16 composition, no text, no watermark"
+    realism_stack = (
+        "photorealistic macro engineering photography, shot on ARRI Alexa 35 with 50mm anamorphic lens, f/2.8 shallow depth of field, "
+        "subtle bokeh background, natural lens chromatic aberration and fine 35mm film grain, "
+        "4K PBR materials with micro-scratches, subtle oil smudges, brushed aluminum grain, heat-discolored titanium, dust specks, "
+        "subsurface scattering on translucent parts, ray-traced global illumination, caustic light reflections, "
+        "SSAO contact shadows, HDRI studio rim lighting with warm key light and cool cyan fill light, "
+        "volumetric haze with crisp god rays, ACES filmic tone mapping, high dynamic range, "
+        "vertical 9:16 composition, zero text, zero watermark, zero cartoon or blocky shapes"
     )
+    full_prompt = f"{prompt}, {realism_stack}"
     hf_token = os.getenv("HF_TOKEN", "").strip()
 
     # 1) Primary: Hugging Face InferenceClient (Free tier FLUX.1-schnell)
@@ -231,8 +237,10 @@ def image_to_video_hf(img_path: Path, prompt: str, out_mp4: Path) -> bool:
         "hysts/LTX-Video",
     ]
     motion_prompt = (
-        f"{prompt}, smooth subtle camera orbit, realistic glowing airflow particles, "
-        f"rotating metallic turbine blades, 3D cutaway engineering animation"
+        f"{prompt}, smooth handheld documentary camera push-in with subtle micro-shake, "
+        "realistic heat shimmer and exhaust distortion, floating illuminated dust motes in volumetric god rays, "
+        "natural per-pixel motion blur on spinning blades and flowing particles, "
+        "dynamic specular highlights sweeping across brushed metal, photorealistic cinema footage"
     )
 
     for space_id in spaces:
@@ -240,7 +248,6 @@ def image_to_video_hf(img_path: Path, prompt: str, out_mp4: Path) -> bool:
             print(f"[HF] Trying {space_id}...")
             client = Client(space_id, token=hf_token)
 
-            # Auto-detect exact image parameter name from Space API schema
             result = None
             try:
                 api_info = client.view_api(return_format="dict")
@@ -363,6 +370,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 def render_ai_video(data: dict) -> Path:
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
     clips = []
+    film_grade = "eq=contrast=1.08:saturation=1.12:brightness=0.02,unsharp=5:5:0.6:5:5:0.0,noise=alls=4:allf=t+u"
 
     for i, sc in enumerate(data["scenes"], start=1):
         img_path = TEMP_DIR / f"sc_{i}.jpg"
@@ -393,7 +401,7 @@ def render_ai_video(data: dict) -> Path:
             vf_hf = (
                 f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
                 f"crop={WIDTH}:{HEIGHT},fps={FPS},"
-                f"ass={ass_path.as_posix()},format=yuv420p"
+                f"{film_grade},ass={ass_path.as_posix()},format=yuv420p"
             )
             subprocess.run(
                 [
@@ -411,7 +419,7 @@ def render_ai_video(data: dict) -> Path:
             vf = (
                 f"scale={WIDTH * 2}:{HEIGHT * 2},"
                 f"zoompan=z='min(zoom+0.0012,1.18)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={WIDTH}x{HEIGHT}:fps={FPS},"
-                f"ass={ass_path.as_posix()},format=yuv420p"
+                f"{film_grade},ass={ass_path.as_posix()},format=yuv420p"
             )
             subprocess.run(
                 [
