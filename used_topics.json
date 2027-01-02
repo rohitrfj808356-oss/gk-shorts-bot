@@ -33,5 +33,12 @@
     "topic": "Gas Turbine Working Principle",
     "type": "short",
     "date": "2027-01-01"
+  },
+  {
+    "hash": "a20ad9ada18b",
+    "machine": "turbocharger",
+    "topic": "turbocharger",
+    "type": "short",
+    "date": "2027-01-02"
   }
 ]
